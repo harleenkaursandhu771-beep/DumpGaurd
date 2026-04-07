@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "dumpguard-21241",
+  "private_key_id": "7f6b9ee75db2cd1523e976da8870c18e85bb2456",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQC8azuWD5nREAiy\nXb+wi+Kq5jyVsH3u5q35PmRJZl0EYnZ/XIIxZ3cWZATJc6aCERs1yLoQw5Ux9Kex\nkPjgFTom3RsraehTFzd+/wHCu4rBgbDSTF13UMpEeVXQYwWZd1nj9K6/lfiqDqoU\nrt4fTodESuZQgCcfq56RWpb+YzarmrSSZ3FVXCIS2kGKWE8uM2jxDSGR3k3754pa\newv4aJp6IlGOvImMamC/wrkrAWSgDEe3hV5jfC+PQXaM8rzh6EMVEOPIQstYizsq\nBzjYgVpOnxweslQMrPaGVzB13AfYUqdO4o3HFQbzIqCRl8l/iCIMQD/30hteLiOI\n0glnBRrlAgMBAAECggEAGX+Vh8BCu6Uk2CaRu22i1ifkSQmicUMshg9oePpuWhqN\nGL1HLTJoTlJox25sOSvhd8zbSUt+lE0cqI4K8CBPR1UiySRC+YOp0fjmnxjMNVW8\nvSjyeSQoy010TIgqCNO7CXtibrD3/uOPJs9nZes1qQtN0dUV9lY+VkNhLbn1exFw\nLR5S6BYTd8qhy++IjZy7LTY4wBzMz17NPUqRtc6L0uOEodOV9QdT2IV1w+lvAGzF\nmUKnb4U2/FlUC3XXKouK1QSRRSjEJYcWvQNCTEke2mTNjNfcNfQ1+pYEaUazMrgi\nmgmAAkCbGcOU1lzgWhtzyfNdNgPfNKXy4knyTSDxgQKBgQDe4VvnB4cqLqVNRnRr\nYDy5OXGF5Rx+yoQod0B8G/1Pcsp6l9juyzBzxbc/b8PMZxX00nVKqOtgMQlsBGDD\n6pgaeg5FvQ8ryyyWPEYPIBx1QLKcznJF7nWqApLH6J7ZqmCUTTlCpXu8kLAeSxTS\nIobDUclBV5VEOS5iUrbkNajQ4QKBgQDYausnSWMjp2pHaF2Rn3Reb6pyEkIHL2/G\ny6bkBPAF6hCHdh4tT7j2XLH1SjriQ6YM+9vIgKxj1MkaakQFIsNCexpzgVflr0df\nKPwYcYxgo0AP2UIwh6zO/Q5q0tQKuL7qvESVaC8PBz6Qa7KLF7xqYMc0Y8OS7CkE\nBqhVc8VWhQKBgAKrbl9hDrRppJ89Vc2ndHK/hmWVLfcy08xsSUBzUWBvPo+jW/zY\nQDdSyfQfkZfUMEYjczY2ucMIM1Ww47vVBodiqOMa9aCPqXQPOsOZnd2lrb4FFwdR\naOVlbH6qgaSXztpX5nSu6MGEdieWvKQbt8OFKkT3GJmdmbmhxgELx37hAoGAN6b/\nA6JOmTuTC/vdm/YKQcKrbRwe2KQtNUznhNl0M8EmMP+B8RsAMHJT3QUSsV6+E7as\npRnZuu5cLKvJBB0VY0Iu4icPyGPTkbgDY/HHLI6uiaTP7ZTmLnBKxdOjbYJmrgxu\nApHBEDdHsnHPfw9Ch4SNlX5WK7EJNxzTKu5Tf9UCgYBILagekLEeLs3H+HaFhJUL\nHruDQo+6kQeWehMFO0Nee9934LJZN+xZyHhU17Y1e/iIQQrEh9jQGBWpvDbp0oz8\noD5cyVKTjiq+Xhzs/qUZc2e4GTQvw7zBJ1Guf3iRv0WGpRAfPwRa9Gp1a+WFOnJJ\ng2co8upW9WQUqr6Jgict2g==\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk-fbsvc@dumpguard-21241.iam.gserviceaccount.com",
+  "client_id": "109074837436008386707",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40dumpguard-21241.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

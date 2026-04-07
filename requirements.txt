@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+pydantic
+python-multipart
+pillow
+python-dotenv
+qrcode
+reportlab
+pandas
+numpy
+geopy
+folium
+requests
+email-validator
