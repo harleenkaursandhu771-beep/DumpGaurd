@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dump Guard | Making Smart Cities Clean</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #151F33;
+            --card-bg: #1f2b44;
+            --accent-color: #5EAB6D;
+            --text-light: #ffffff;
+            --text-dim: #d1d5db;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+        nav {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 5%; background: rgba(21, 31, 51, 0.95);
+            backdrop-filter: blur(10px); position: fixed; width: 100%; top: 0; z-index: 1000;
+            border-bottom: 1px solid rgba(94, 171, 109, 0.1);
+        }
+        .logo { font-size: 1.5rem; font-weight: 800; color: var(--accent-color); text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a { color: var(--text-dim); text-decoration: none; font-weight: 500; transition: color 0.3s; }
+        .nav-links a:hover { color: var(--accent-color); }
+        .btn-login {
+            padding: 10px 25px; background: transparent; border: 2px solid var(--accent-color);
+            color: var(--accent-color); border-radius: 30px; font-weight: 700;
+            text-decoration: none; transition: all 0.3s;
+        }
+        .btn-login:hover { background: var(--accent-color); color: #fff; }
+
+        .hero {
+            height: 100vh; display: flex; flex-direction: column; justify-content: center;
+            align-items: center; text-align: center; padding: 0 20px;
+            background: radial-gradient(circle at 50% 50%, rgba(94, 171, 109, 0.15), transparent 60%);
+        }
+        .hero h1 {
+            font-size: 4rem; font-weight: 900; line-height: 1.1; margin-bottom: 20px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero span { color: var(--accent-color); -webkit-text-fill-color: var(--accent-color); }
+        .tagline { font-size: 1.2rem; color: var(--text-dim); margin-bottom: 40px; letter-spacing: 2px; text-transform: uppercase; }
+
+        .cta-btn {
+            padding: 15px 40px; background: var(--accent-color); color: #fff;
+            font-size: 1.1rem; font-weight: 700; border: none; border-radius: 50px;
+            cursor: pointer; text-decoration: none;
+            box-shadow: 0 10px 30px rgba(94, 171, 109, 0.3);
+            transition: transform 0.2s;
+        }
+        .cta-btn:hover { transform: translateY(-3px); }
+
+        .secondary-btn {
+            padding: 15px 40px; background: transparent; color: #fff;
+            font-size: 1.1rem; font-weight: 700; border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 50px; cursor: pointer; transition: all 0.3s;
+        }
+        .secondary-btn:hover { border-color: #fff; background: rgba(255,255,255,0.05); }
+
+        .info-section { padding: 100px 5%; background-color: var(--bg-color); scroll-margin-top: 80px; }
+        .section-title { text-align: center; font-size: 2.5rem; margin-bottom: 60px; font-weight: 800; }
+        .grid-container {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px; max-width: 1200px; margin: 0 auto;
+        }
+        .card {
+            background: var(--card-bg); padding: 40px 30px; border-radius: 20px;
+            border-top: 4px solid var(--accent-color); transition: transform 0.3s ease;
+        }
+        .card:hover { transform: translateY(-10px); }
+        .card-icon { font-size: 2.5rem; color: var(--accent-color); margin-bottom: 20px; }
+        .card h3 { font-size: 1.5rem; margin-bottom: 15px; color: #fff; }
+        .card p { color: var(--text-dim); font-size: 0.95rem; line-height: 1.6; }
+
+        .workflow { padding: 80px 5%; background: #0f172a; text-align: center; }
+        .steps { display: flex; justify-content: center; gap: 50px; flex-wrap: wrap; margin-top: 50px; }
+        .step { max-width: 200px; }
+        .step-circle {
+            width: 80px; height: 80px; background: var(--card-bg); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 20px; font-size: 1.5rem; color: var(--accent-color);
+            border: 2px solid var(--accent-color);
+        }
+        footer { padding: 40px 5%; border-top: 1px solid rgba(255,255,255,0.1); text-align: center; color: var(--text-dim); font-size: 0.9rem; }
+        @media (max-width: 768px) { .hero h1 { font-size: 2.5rem; } .nav-links { display: none; } }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo"><i class="fa-solid fa-shield-halved"></i> Dump Guard</div>
+        <div class="nav-links">
+            <a href="#about" onclick="scrollToFeatures()">About</a>
+            <a href="#features" onclick="scrollToFeatures()">Features</a>
+            <a href="#technology">Technology</a>
+        </div>
+        <a href="/app" class="btn-login">Login / Dashboard</a>
+    </nav>
+
+    <section class="hero">
+        <h1>DUMP GUARD <span>AI</span></h1>
+        <p class="tagline">Making Smart Cities Clean</p>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;">
+            <a href="/app" class="cta-btn">Launch Application</a>
+            <button onclick="scrollToFeatures()" class="secondary-btn">Explore Ecosystem</button>
+        </div>
+    </section>
+
+    <section id="features" class="info-section">
+        <h2 class="section-title">The Ecosystem</h2>
+        <div class="grid-container">
+            <div class="card">
+                <div class="card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <h3>The Problem</h3>
+                <p>Illegal dumping pollutes our environment, harms wildlife, and creates severe health hazards.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon"><i class="fa-solid fa-digital-tachograph"></i></div>
+                <h3>The Solution</h3>
+                <p>Digitalizing waste management creates a transparent system ensuring accountability.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon"><i class="fa-solid fa-eye"></i></div>
+                <h3>The Technique</h3>
+                <p>We aggregate data from drones, CCTV, and public reports to alert authorities.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon"><i class="fa-solid fa-satellite"></i></div>
+                <h3>Future Expansion</h3>
+                <p>Integrating high-resolution satellite imagery with autonomous drone fleets.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="workflow">
+        <h2 class="section-title">How It Works</h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-circle"><i class="fa-solid fa-camera"></i></div>
+                <h4>1. Detection</h4>
+                <p style="color:var(--text-dim); font-size:0.9rem; margin-top:10px;">AI scans CCTV & Drone feeds</p>
+            </div>
+            <div class="step">
+                <div class="step-circle"><i class="fa-solid fa-brain"></i></div>
+                <h4>2. Analysis</h4>
+                <p style="color:var(--text-dim); font-size:0.9rem; margin-top:10px;">System identifies illegal waste</p>
+            </div>
+            <div class="step">
+                <div class="step-circle"><i class="fa-solid fa-gavel"></i></div>
+                <h4>3. Action</h4>
+                <p style="color:var(--text-dim); font-size:0.9rem; margin-top:10px;">Auto-generated fines & cleanup</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2024 Dump Guard Systems. All rights reserved.</p>
+    </footer>
+
+    <script>
+        function scrollToFeatures() {
+            document.getElementById('features').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

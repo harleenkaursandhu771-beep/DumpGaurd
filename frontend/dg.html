@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dump Guard AI | Multi-Role Suite</title>
+
+    <!-- Tailwind & Vue -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Leaflet Map CSS & JS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <!-- QR Code & Icons -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --navy: #0f172a;
+            --accent: #f97316;
+            --surface: #1e293b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F1F5F9;
+            color: #1E293B;
+            overflow: hidden;
+        }
+
+        .app-shell {
+            background:
+                radial-gradient(circle at 0% 0%, rgba(95, 164, 106, 0.13), transparent 40%),
+                radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.09), transparent 35%),
+                #F8FAFC;
+        }
+
+        .status-pill {
+            border: 1px solid transparent;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+        }
+
+        .status-pill-live {
+            background: rgba(16, 185, 129, 0.12);
+            color: #047857;
+            border-color: rgba(5, 150, 105, 0.28);
+        }
+
+        .status-pill-demo {
+            background: rgba(245, 158, 11, 0.12);
+            color: #b45309;
+            border-color: rgba(217, 119, 6, 0.3);
+        }
+
+        .status-pill-loading {
+            background: rgba(148, 163, 184, 0.16);
+            color: #475569;
+            border-color: rgba(100, 116, 139, 0.25);
+        }
+
+        .dark-mode {
+            background:
+                radial-gradient(circle at 0% 0%, rgba(22, 163, 74, 0.18), transparent 35%),
+                radial-gradient(circle at 100% 0%, rgba(30, 64, 175, 0.18), transparent 32%),
+                #020617;
+            color: #e2e8f0;
+        }
+
+        .dark-mode .glass {
+            background: rgba(15, 23, 42, 0.75);
+            border-color: rgba(51, 65, 85, 0.7);
+        }
+
+        .dark-mode .bg-white {
+            background-color: #0f172a !important;
+        }
+
+        .dark-mode .bg-slate-50 {
+            background-color: #111827 !important;
+        }
+
+        .dark-mode .text-slate-900 {
+            color: #f8fafc !important;
+        }
+
+        .dark-mode .text-slate-600,
+        .dark-mode .text-slate-500,
+        .dark-mode .text-slate-400 {
+            color: #94a3b8 !important;
+        }
+
+        .dark-mode .border-slate-200,
+        .dark-mode .divide-slate-100 {
+            border-color: #1e293b !important;
+        }
+
+        .chart-card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.96) 100%);
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 15px 45px rgba(15, 23, 42, 0.08);
+        }
+
+        .dark-mode .chart-card {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(17, 24, 39, 0.96) 100%);
+            border-color: #1e293b;
+        }
+
+        /* --- THEME --- */
+        .sidebar {
+            background-color: var(--navy);
+        }
+
+        .nav-item {
+            color: #94A3B8;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: #1E293B;
+            color: white;
+        }
+
+        .nav-active {
+            background: #5FA46A;
+            color: white !important;
+            box-shadow: 0 4px 12px rgba(95, 164, 106, 0.3);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* --- ANIMATIONS --- */
+        [v-cloak] {
+            display: none;
+        }
+
+        .detection-box {
+            position: absolute;
+            border: 2px solid #ef4444;
+            background: rgba(239, 68, 68, 0.2);
+            pointer-events: none;
+            z-index: 10;
+            border-radius: 4px;
+        }
+
+        .detection-label {
+            background: #ef4444;
+            color: white;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 2px 6px;
+            position: absolute;
+            top: -20px;
+            left: -2px;
+            white-space: nowrap;
+        }
+
+        .scanner-line {
+            position: absolute;
+            width: 100%;
+            height: 4px;
+            background: #5FA46A;
+            box-shadow: 0 0 20px #5FA46A;
+            z-index: 5;
+            top: 0;
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0%;
+            }
+
+            50% {
+                top: 100%;
+            }
+
+            100% {
+                top: 0%;
+            }
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* --- LOGIN --- */
+        .auth-bg {
+            background: #0F172A;
+            background-image: radial-gradient(circle at 50% 50%, #1e293b 0%, #0F172A 100%);
+        }
+
+        .auth-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .role-select {
+            background: #1E293B;
+            border: 1px solid #334155;
+            color: #94A3B8;
+        }
+
+        .role-selected {
+            background: #5FA46A;
+            color: white;
+            border-color: #5FA46A;
+        }
+
+        /* --- CAMERA --- */
+        .camera-modal {
+            background: #000;
+        }
+
+        .camera-view {
+            object-fit: cover;
+            width: 100%;
+            height: 100%;
+        }
+
+        .capture-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 4px solid white;
+            background: rgba(255, 255, 255, 0.2);
+            transition: transform 0.1s;
+        }
+
+        .capture-btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* --- NOTIFICATIONS --- */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: #0F172A;
+            border-left: 4px solid #ef4444;
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            min-width: 320px;
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        .toast-exit {
+            animation: slideOut 0.3s ease-in forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+
+        /* --- MAP --- */
+        #city-map {
+            height: 500px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+        }
+
+        .leaflet-popup-content {
+            margin: 10px;
+            font-family: 'Inter', sans-serif;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body class="h-screen flex">
+
+    <!-- Loading screen visible before Vue mounts -->
+    <div id="loading-screen"
+        style="position:fixed;inset:0;background:#0F172A;display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:16px">
+        <div
+            style="width:48px;height:48px;background:#5FA46A;border-radius:12px;display:flex;align-items:center;justify-content:center">
+            <i class="fa-solid fa-shield-halved" style="color:white;font-size:24px"></i>
+        </div>
+        <div style="color:white;font-size:20px;font-weight:800;letter-spacing:1px">DUMP GUARD AI</div>
+        <div style="color:#64748b;font-size:12px">Loading application...</div>
+    </div>
+    <!-- Error screen if Vue fails -->
+    <div id="error-screen"
+        style="display:none;position:fixed;inset:0;background:#0F172A;padding:40px;z-index:9998;overflow:auto">
+        <div style="max-width:600px;margin:40px auto;color:white;text-align:center">
+            <div style="font-size:20px;font-weight:800;color:#ef4444;margin-bottom:16px">⚠ App Failed to Load</div>
+            <pre id="error-details"
+                style="color:#94A3B8;text-align:left;background:#1E293B;padding:16px;border-radius:12px;overflow:auto;font-size:12px;white-space:pre-wrap"></pre>
+            <button onclick="location.reload()"
+                style="margin-top:16px;padding:12px 32px;background:#5FA46A;color:white;border:none;border-radius:12px;font-weight:700;cursor:pointer">Retry</button>
+        </div>
+    </div>
+
+    <div id="app" class="flex w-full h-full">
+
+        <!-- ================= AUTH SCREEN ================= -->
+        <div v-if="!isLoggedIn" class="auth-bg w-full h-full flex items-center justify-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none">
+                <div
+                    class="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-[#5FA46A] rounded-full blur-[120px]">
+                </div>
+                <div
+                    class="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-900 rounded-full blur-[120px]">
+                </div>
+            </div>
+
+            <div class="auth-card w-full max-w-md p-8 rounded-3xl relative z-10">
+                <div class="text-center mb-8">
+                    <div
+                        class="w-16 h-16 bg-[#5FA46A] rounded-2xl flex items-center justify-center text-white shadow-lg mx-auto mb-4">
+                        <i class="fa-solid fa-shield-halved text-3xl"></i>
+                    </div>
+                    <h1 class="text-2xl font-black text-white uppercase tracking-tight">Dump Guard <span
+                            class="text-[#5FA46A]">AI</span></h1>
+                    <p class="text-slate-400 text-xs font-bold uppercase tracking-widest mt-2">{{ isSignUpMode ? 'Create Account' : 'Log In' }}</p>
+                </div>
+
+                <div v-if="!isSignUpMode" class="grid grid-cols-3 gap-2 mb-6">
+                    <button @click="selectedRole = 'public'"
+                        :class="['py-3 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all', selectedRole === 'public' ? 'role-selected' : 'role-select']">
+                        <i class="fa-solid fa-user mb-1 block text-lg"></i> Public
+                    </button>
+                    <button @click="selectedRole = 'gov'"
+                        :class="['py-3 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all', selectedRole === 'gov' ? 'role-selected' : 'role-select']">
+                        <i class="fa-solid fa-building-columns mb-1 block text-lg"></i> Gov
+                    </button>
+                    <button @click="selectedRole = 'company'"
+                        :class="['py-3 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all', selectedRole === 'company' ? 'role-selected' : 'role-select']">
+                        <i class="fa-solid fa-truck mb-1 block text-lg"></i> Co.
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Email</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-at absolute left-4 top-3.5 text-slate-500"></i>
+                            <input type="text" v-model="loginIdentifier" @keyup.enter="login"
+                                class="w-full bg-slate-900/50 border border-slate-700 rounded-xl py-3 pl-10 pr-4 text-white focus:border-[#5FA46A] focus:outline-none transition-colors"
+                                placeholder="you@example.com">
+                        </div>
+                    </div>
+                    <div>
+                        <label
+                            class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Password</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-4 top-3.5 text-slate-500"></i>
+                            <input type="password" v-model="loginPassword" @keyup.enter="login"
+                                class="w-full bg-slate-900/50 border border-slate-700 rounded-xl py-3 pl-10 pr-4 text-white focus:border-[#5FA46A] focus:outline-none transition-colors"
+                                placeholder="••••••••">
+                        </div>
+                    </div>
+                    <p v-if="authError" class="text-xs text-red-400 font-bold">{{ authError }}</p>
+
+                    <button @click="login" :disabled="isAuthenticating"
+                        class="w-full py-4 bg-[#5FA46A] hover:bg-[#4b8a56] text-white rounded-xl font-black uppercase tracking-[0.2em] text-sm shadow-lg shadow-[#5FA46A]/20 transition-all mt-4 flex items-center justify-center gap-2">
+                        <span>{{ isAuthenticating ? 'Authenticating...' : (isSignUpMode ? 'Create Account' :                             'Authenticate') }}</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <p class="text-[10px] text-slate-400 text-center mt-2">
+                        Use your Supabase email/password account.
+                    </p>
+
+                    <div class="text-center mt-6">
+                        <p class="text-xs text-slate-400">
+                            {{ isSignUpMode ? 'Already have an account?' : 'Need access?' }}
+                            <span @click="isSignUpMode = !isSignUpMode"
+                                class="text-[#5FA46A] font-bold cursor-pointer hover:underline ml-1">
+                                {{ isSignUpMode ? 'Log In' : 'Sign Up' }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MAIN LAYOUT ================= -->
+        <div v-else class="flex w-full h-full">
+
+            <!-- SIDEBAR -->
+            <aside id="sidebar" class="sidebar w-72 flex flex-col p-6 shrink-0 shadow-2xl z-50">
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div
+                        class="w-10 h-10 bg-[#5FA46A] rounded-xl flex items-center justify-center text-white shadow-lg">
+                        <i class="fa-solid fa-shield-halved text-xl"></i>
+                    </div>
+                    <h1 class="logo text-xl font-black tracking-tight text-white uppercase leading-none">Dump Guard
+                        <br><span class="text-[#5FA46A] text-[10px] tracking-[0.3em]">AI SENTRY</span></h1>
+                </div>
+
+
+                <nav v-if="userRole === 'gov'" class="space-y-1.5 flex-1 overflow-y-auto pr-2">
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4 px-2">Command Center
+                    </p>
+                    <button v-for="item in govMenu" :key="item.id" @click="currentPage = item.id"
+                        :class="['w-full flex items-center gap-4 px-4 py-3 rounded-xl font-bold text-sm transition-all', currentPage === item.id ? 'nav-active' : 'nav-item']">
+                        <i :class="item.icon" class="text-lg w-6"></i> {{ item.label }}
+                    </button>
+                </nav>
+
+                <nav v-if="userRole === 'company'" class="space-y-1.5 flex-1 overflow-y-auto pr-2">
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4 px-2">Logistics</p>
+                    <button v-for="item in companyMenu" :key="item.id" @click="currentPage = item.id"
+                        :class="['w-full flex items-center gap-4 px-4 py-3 rounded-xl font-bold text-sm transition-all', currentPage === item.id ? 'nav-active' : 'nav-item']">
+                        <i :class="item.icon" class="text-lg w-6"></i> {{ item.label }}
+                    </button>
+                </nav>
+
+                <nav v-if="userRole === 'public'" class="space-y-1.5 flex-1 overflow-y-auto pr-2">
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4 px-2">Core
+                        Identification</p>
+                    <button v-for="item in publicMenu.slice(0,3)" :key="item.id" @click="currentPage = item.id"
+                        :class="['w-full flex items-center gap-4 px-4 py-3 rounded-xl font-bold text-sm transition-all', currentPage === item.id ? 'nav-active' : 'nav-item']">
+                        <i :class="item.icon" class="text-lg w-6"></i> {{ item.label }}
+                    </button>
+                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mt-8 mb-4 px-2">Governance
+                    </p>
+                    <button v-for="item in publicMenu.slice(3,6)" :key="item.id" @click="currentPage = item.id"
+                        :class="['w-full flex items-center gap-4 px-4 py-3 rounded-xl font-bold text-sm transition-all', currentPage === item.id ? 'nav-active' : 'nav-item']">
+                        <i :class="item.icon" class="text-lg w-6"></i> {{ item.label }}
+                    </button>
+                </nav>
+
+                <div class="mt-auto p-4 bg-white/5 rounded-2xl border border-white/10">
+                    <div class="flex items-center justify-between cursor-pointer hover:bg-white/10 p-2 rounded-lg transition-colors"
+                        @click="logout">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Logout</span>
+                        <i class="fa-solid fa-right-from-bracket text-slate-400"></i>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT -->
+            <main :class="['app-shell flex-1 flex flex-col min-w-0 bg-[#F8FAFC]', darkMode ? 'dark-mode' : '']">
+
+                <!-- HEADER -->
+                <header class="h-20 px-8 flex items-center justify-between glass border-b border-slate-200">
+                    <div class="flex items-center gap-4">
+                        <div class="h-8 w-1 bg-[#5FA46A] rounded-full"></div>
+                        <h2 class="text-lg font-black text-slate-900 uppercase tracking-tight">
+                            {{ getCurrentMenuLabel }}
+                        </h2>
+                        <span v-if="userRole === 'gov'"
+                            class="px-2 py-1 bg-red-100 text-red-600 rounded text-[10px] font-black uppercase ml-2 animate-pulse">Live
+                            Feed</span>
+                        <span
+                            :class="['status-pill px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider', systemStatus.mode === 'live' ? 'status-pill-live' : (systemStatus.mode === 'demo' ? 'status-pill-demo' : 'status-pill-loading')]">
+                            {{ systemStatus.mode === 'live' ? 'Real Data' : (systemStatus.mode === 'demo' ? 'Demo Data'                             : 'Checking Data') }}
+                        </span>
+                    </div>
+                    <div class="flex gap-4 items-center">
+                        <button @click="toggleDarkMode"
+                            class="px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider bg-slate-900 text-white">
+                            <i :class="darkMode ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" class="mr-1"></i>
+                            {{ darkMode ? 'Light' : 'Dark' }}
+                        </button>
+                        <div class="text-right mr-4 hidden md:block">
+                            <p class="text-xs font-black text-slate-900 uppercase">{{ userRole === 'gov' ?                                 'Administrator' : (userRole === 'company' ? 'Contractor' : 'Citizen') }}</p>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                {{ userRole === 'gov' ? 'Sanitation Hub Alpha' : (userRole === 'company' ? 'Gotham                                 Construction' : 'Public Portal') }}
+                            </p>
+                        </div>
+
+                        <div v-if="userRole === 'gov'" class="flex gap-2">
+                            <button @click="showToast('Use the search bar on the Violations page to filter records.')"
+                                class="px-4 py-2 bg-[#0F172A] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg">
+                                <i class="fa-solid fa-filter"></i> Filter
+                            </button>
+                        </div>
+
+                        <div v-if="userRole === 'public'" class="flex gap-4">
+                            <button @click="startCamera"
+                                class="px-6 py-2.5 bg-[#5FA46A] rounded-xl hover:opacity-90 text-xs font-black flex items-center gap-2 text-white shadow-xl active:scale-95 transition-all">
+                                <i class="fa-solid fa-video"></i> LIVE CAMERA
+                            </button>
+                            <button @click="triggerUpload"
+                                class="px-6 py-2.5 bg-[#0F172A] rounded-xl hover:opacity-90 text-xs font-black flex items-center gap-2 text-white shadow-xl active:scale-95 transition-all">
+                                <i class="fa-solid fa-camera-retro"></i> UPLOAD
+                            </button>
+                            <input type="file" ref="fileInput" class="hidden" @change="handleFileUpload"
+                                accept="image/*">
+                        </div>
+                    </div>
+                </header>
+
+                <div class="flex-1 overflow-y-auto p-8 relative">
+                    <div v-if="showAlertBanner" id="alert-banner"
+                        class="mb-4 px-4 py-3 rounded-lg border border-red-200 bg-red-50 text-red-700 flex items-center justify-between">
+                        <span id="alert-count" class="text-sm font-bold">{{ alertsMessage }}</span>
+                        <button @click="showAlertBanner = false" class="text-xs font-black">Dismiss</button>
+                    </div>
+
+                    <!-- ================= PUBLIC DASHBOARD ================= -->
+                    <div v-if="userRole === 'public'">
+
+                        <!-- 1. Material ID -->
+                        <div v-if="currentPage === 'material-id'" class="grid grid-cols-12 gap-8 h-full">
+                            <div class="col-span-8 space-y-6">
+                                <div
+                                    class="relative aspect-video rounded-[32px] overflow-hidden bg-slate-900 shadow-2xl border-4 border-white">
+                                    <img v-if="uploadedImg" :src="uploadedImg" class="w-full h-full object-contain">
+                                    <template v-if="aiResponse && aiResponse.detections">
+                                        <div v-for="(det, dIdx) in aiResponse.detections" :key="dIdx"
+                                            class="detection-box"
+                                            :style="{ top: det.box[0] + '%', left: det.box[1] + '%', height: (det.box[2] - det.box[0]) + '%', width: (det.box[3] - det.box[1]) + '%' }">
+                                            <div class="detection-label">{{ det.label }} ({{ Math.round(det.confidence *                                                 100) }}%)</div>
+                                        </div>
+                                    </template>
+                                    <div v-if="!uploadedImg"
+                                        class="absolute inset-0 flex flex-col items-center justify-center text-slate-700">
+                                        <i class="fa-solid fa-microscope text-6xl mb-4 opacity-10"></i>
+                                        <p class="text-[10px] font-black uppercase tracking-[0.3em]">Awaiting Visual
+                                            Input</p>
+                                    </div>
+                                    <div v-if="isProcessing"
+                                        class="absolute inset-0 bg-black/60 z-20 flex items-center justify-center">
+                                        <div class="scanner-line"></div>
+                                        <div class="spinner"></div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-6">
+                                    <div v-for="(item, cIdx) in (aiResponse?.composition || [{material:'Plastic', percent:0}, {material:'Wood', percent:0}, {material:'Metal', percent:0}])"
+                                        :key="cIdx" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                        <p class="text-[10px] font-black text-slate-400 uppercase mb-2">{{ item.material                                             }}</p>
+                                        <div class="flex items-end gap-2">
+                                            <span class="text-3xl font-black text-slate-900">{{ item.percent }}</span>
+                                            <span class="text-sm font-bold text-slate-400 mb-1">%</span>
+                                        </div>
+                                        <div class="mt-4 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-[#5FA46A]" :style="{width: item.percent + '%'}"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-span-4 bg-[#0F172A] rounded-[40px] p-8 text-white shadow-2xl flex flex-col">
+                                <h3 class="text-xs font-black uppercase tracking-[0.2em] text-[#5FA46A] mb-6">Automated
+                                    Forensic Summary</h3>
+                                <div v-if="aiResponse" class="space-y-6 flex-1">
+                                    <div
+                                        class="p-6 bg-white/5 rounded-3xl border border-white/10 italic text-sm leading-relaxed">
+                                        "{{ aiResponse.summary }}"
+                                    </div>
+                                    <div class="space-y-4">
+                                        <p class="text-[10px] font-black text-slate-500 uppercase">Detection Confidence
+                                        </p>
+                                        <div class="flex items-center gap-4">
+                                            <span class="text-4xl font-black">{{ ((aiResponse.confidence || 0) *                                                 100).toFixed(1) }}<span class="text-sm text-[#5FA46A]">%</span></span>
+                                            <div class="flex-1 h-2 bg-white/10 rounded-full">
+                                                <div class="h-full bg-[#5FA46A] rounded-full shadow-[0_0_10px_#5FA46A]"
+                                                    :style="{width: ((aiResponse.confidence || 0) * 100) + '%'}">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div v-else
+                                    class="flex-1 flex flex-col items-center justify-center opacity-20 italic text-center text-sm">
+                                    Run a Live Scan to generate material decomposition report
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Mass & Penalty -->
+                        <div v-if="currentPage === 'estimation'" class="space-y-8">
+                            <div class="bg-white p-8 rounded-[40px] shadow-xl border border-slate-200">
+                                <div class="flex justify-between items-center mb-8">
+                                    <h3 class="text-xl font-black text-slate-900 uppercase">Volume & Weight Estimation
+                                    </h3>
+                                    <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">AI
+                                        Calculated</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-8">
+                                    <div class="text-center p-6 bg-slate-50 rounded-3xl">
+                                        <i class="fa-solid fa-cube text-4xl text-slate-400 mb-4"></i>
+                                        <p class="text-[10px] font-black text-slate-400 uppercase">Volume</p>
+                                        <p class="text-3xl font-black text-slate-900 mt-2">{{ aiResponse ?                                             ((aiResponse.coverage_percent || 0) * 0.08).toFixed(1) : '—' }} <span
+                                                class="text-sm">m³</span></p>
+                                    </div>
+                                    <div class="text-center p-6 bg-slate-50 rounded-3xl">
+                                        <i class="fa-solid fa-weight-hanging text-4xl text-slate-400 mb-4"></i>
+                                        <p class="text-[10px] font-black text-slate-400 uppercase">Est. Weight</p>
+                                        <p class="text-3xl font-black text-slate-900 mt-2">{{ aiResponse ?                                             ((aiResponse.details?.weight || 0) / 10).toFixed(1) : '—' }} <span
+                                                class="text-sm">Tons</span></p>
+                                    </div>
+                                    <div class="text-center p-6 bg-slate-50 rounded-3xl">
+                                        <i class="fa-solid fa-truck-ramp-box text-4xl text-slate-400 mb-4"></i>
+                                        <p class="text-[10px] font-black text-slate-400 uppercase">Trips Req.</p>
+                                        <p class="text-3xl font-black text-slate-900 mt-2">{{ aiResponse ?                                             Math.ceil((aiResponse.details?.weight || 0) / 100) || 1 : '—' }} <span
+                                                class="text-sm">Loads</span></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-8">
+                                <div class="bg-[#0F172A] p-8 rounded-[40px] shadow-xl text-white">
+                                    <h3 class="text-xl font-black uppercase text-[#5FA46A] mb-4">Estimated Penalty</h3>
+                                    <div class="flex items-end gap-2 mb-6">
+                                        <span class="text-6xl font-black">₹</span>
+                                        <span class="text-6xl font-black">{{ aiResponse?.details?.penalty ?                                             aiResponse.details.penalty.toLocaleString() : '—' }}</span>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <div class="flex justify-between text-sm border-b border-white/10 pb-2">
+                                            <span class="text-slate-400">Severity</span>
+                                            <span
+                                                :class="{'text-red-400': aiResponse?.severity === 'severe', 'text-orange-400': aiResponse?.severity === 'moderate', 'text-yellow-400': aiResponse?.severity === 'minor'}">{{                                                 (aiResponse?.severity || '—').toUpperCase() }}</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm border-b border-white/10 pb-2">
+                                            <span class="text-slate-400">Coverage</span>
+                                            <span>{{ aiResponse?.coverage_percent?.toFixed(1) || '—' }}%</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm border-b border-white/10 pb-2">
+                                            <span class="text-slate-400">Recyclable</span>
+                                            <span>{{ aiResponse?.details?.recyclable || '—' }}%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div
+                                    class="bg-white p-8 rounded-[40px] shadow-xl border border-slate-200 flex flex-col justify-center items-center text-center">
+                                    <div
+                                        :class="['w-20 h-20 rounded-full flex items-center justify-center mb-4', aiResponse?.severity === 'severe' ? 'bg-red-100 text-red-500' : aiResponse?.severity === 'moderate' ? 'bg-orange-100 text-orange-500' : 'bg-yellow-100 text-yellow-500']">
+                                        <i class="fa-solid fa-triangle-exclamation text-3xl"></i>
+                                    </div>
+                                    <h4 class="text-lg font-black text-slate-900 mb-2">{{ aiResponse ?                                         (aiResponse.severity === 'severe' ? 'Critical Violation' : aiResponse.severity                                         === 'moderate' ? 'Violation Detected' : 'Minor Concern') : 'Awaiting Analysis'                                         }}</h4>
+                                    <p class="text-slate-500 text-sm mb-6">{{ aiResponse ? 'Based on AI analysis, this                                         material requires proper disposal handling.' : 'Upload an image to generate                                         analysis.' }}</p>
+                                    <button @click="submitCitizenReport"
+                                        class="px-8 py-3 bg-[#0F172A] text-white rounded-xl font-black uppercase text-xs hover:bg-slate-800 transition-colors">
+                                        Report Issue
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Recyclability -->
+                        <div v-if="currentPage === 'recyclability'" class="grid grid-cols-12 gap-8">
+                            <div class="col-span-8 space-y-6">
+                                <div class="bg-white p-8 rounded-[40px] shadow-xl border border-slate-200">
+                                    <h3 class="text-xl font-black text-slate-900 uppercase mb-6">Material Breakdown</h3>
+                                    <div class="space-y-6">
+                                        <div v-for="mat in recyclabilityData" :key="mat.name">
+                                            <div class="flex justify-between mb-2">
+                                                <span class="font-bold text-slate-700">{{ mat.name }}</span>
+                                                <span class="font-black text-slate-900">{{ mat.percent }}%</span>
+                                            </div>
+                                            <div class="h-4 w-full bg-slate-100 rounded-full overflow-hidden flex">
+                                                <div class="h-full bg-[#5FA46A]" :style="{width: mat.percent + '%'}">
+                                                </div>
+                                                <div class="h-full bg-slate-300"
+                                                    :style="{width: (100-mat.percent) + '%'}"></div>
+                                            </div>
+                                            <p class="text-[10px] text-slate-400 mt-1 uppercase tracking-widest">
+                                                Recyclable / Non-Recyclable</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-span-4 flex flex-col gap-6">
+                                <div
+                                    class="bg-[#5FA46A] p-8 rounded-[40px] shadow-xl text-white flex-1 flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="text-xl font-black uppercase mb-2">Eco Score</h3>
+                                        <div class="text-6xl font-black mb-2">{{ aiResponse ?                                             Math.round(recyclabilityData.reduce((a, m) => a + m.percent, 0) * 0.9) : '—'                                             }}<span class="text-2xl">/100</span></div>
+                                        <p class="text-sm font-bold opacity-80">{{ aiResponse ?                                             (recyclabilityData.reduce((a, m) => a + m.percent, 0) > 60 ? 'Good recycling                                             potential.' : 'Low recycling potential.') : 'Awaiting scan results.' }}</p>
+                                    </div>
+                                    <div class="mt-8">
+                                        <p class="text-xs font-bold uppercase tracking-widest mb-4 opacity-80">Nearest
+                                            Drop-off</p>
+                                        <div class="bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
+                                            <p class="font-black text-sm">{{ facilities.length > 0 ? facilities[0].name                                                 : 'Loading facilities...' }}</p>
+                                            <p class="text-xs opacity-80 mt-1">{{ facilities.length > 0 &&                                                 facilities[0].distance_km ? facilities[0].distance_km + ' km away' :                                                 'Calculating distance...' }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. QR Tracking -->
+                        <div v-if="currentPage === 'qr-tracking'"
+                            class="flex flex-col items-center justify-center h-full max-w-2xl mx-auto">
+                            <div
+                                class="bg-white p-12 rounded-[40px] shadow-2xl border border-slate-200 text-center w-full">
+                                <div class="mb-8">
+                                    <div id="qrcode" class="flex justify-center mb-6"></div>
+                                    <p class="text-xs font-black text-slate-400 uppercase tracking-widest">Scan to Track
+                                        Waste ID: #DG-{{ qrTrackingId }}</p>
+                                </div>
+                                <div v-if="qrRecordData" class="mb-6 p-4 bg-slate-50 rounded-2xl text-left text-sm">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase mb-2">Linked Record ({{ qrRecordData.type }})</p>
+                                    <p><b>ID:</b> {{ qrRecordData.record?.dump_id || qrRecordData.record?.contractor_id || 'N/A' }}</p>
+                                    <p><b>Status:</b> {{ qrRecordData.record?.status || qrRecordData.record?.severity || 'N/A' }}</p>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <button @click="downloadQrTag"
+                                        class="py-4 bg-[#0F172A] text-white rounded-xl font-black uppercase text-xs hover:bg-slate-800">
+                                        <i class="fa-solid fa-download mr-2"></i> Download Tag
+                                    </button>
+                                    <button @click="shareQrLink"
+                                        class="py-4 bg-[#5FA46A] text-white rounded-xl font-black uppercase text-xs hover:bg-[#4b8a56]">
+                                        <i class="fa-solid fa-share mr-2"></i> Share Link
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5. Notices (FIXED: No Fines for Public Users) -->
+                        <div v-if="currentPage === 'violation-notices'" class="space-y-6">
+                            <div v-for="notice in publicNotices" :key="notice.id"
+                                class="bg-white p-8 rounded-[40px] shadow-xl border border-slate-200 flex gap-6 items-center">
+                                <div
+                                    :class="['w-16 h-16 rounded-2xl flex items-center justify-center shrink-0', notice.type === 'Alert' ? 'bg-red-100 text-red-500' : 'bg-blue-100 text-blue-500']">
+                                    <i class="fa-solid fa-bullhorn text-2xl"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <h4 class="text-lg font-black text-slate-900">{{ notice.title }}</h4>
+                                        <span
+                                            :class="['px-3 py-1 rounded-full text-[10px] font-bold uppercase', notice.type === 'Alert' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600']">{{                                             notice.type }}</span>
+                                    </div>
+                                    <p class="text-sm text-slate-500 mt-2">{{ notice.desc }}</p>
+                                    <p class="text-[10px] font-bold text-slate-400 mt-4 uppercase tracking-widest">{{                                         notice.date }}</p>
+                                </div>
+                                <!-- Removed Pay Button for Public Users -->
+                                <button @click="acknowledgeNotice(notice)"
+                                    class="px-6 py-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-black uppercase hover:bg-slate-200">
+                                    Acknowledge
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 6. Ratings -->
+                        <div v-if="currentPage === 'ratings'" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            <div v-for="c in contractors" :key="c.name"
+                                class="bg-white p-8 rounded-[40px] shadow-xl border border-slate-200 hover:shadow-2xl hover:-translate-y-2 transition-all group">
+                                <div class="flex justify-between items-start mb-8">
+                                    <div
+                                        class="w-16 h-16 bg-slate-50 rounded-[20px] flex items-center justify-center text-slate-900 shadow-inner group-hover:bg-[#5FA46A] group-hover:text-white transition-colors">
+                                        <i class="fa-solid fa-hard-hat text-2xl"></i>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                                            Score</p>
+                                        <div class="flex items-center gap-1 text-xl font-black"
+                                            :class="c.rating > 4 ? 'text-[#5FA46A]' : 'text-red-500'">
+                                            <i class="fa-solid fa-star text-sm"></i>
+                                            {{ c.rating }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <h4 class="text-xl font-black text-slate-900 mb-2">{{ c.name }}</h4>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-8">Permits
+                                    Issued: {{ c.permits }}</p>
+                                <div class="space-y-4">
+                                    <div class="flex justify-between text-xs font-black uppercase tracking-widest">
+                                        <span class="text-slate-400">Compliance Rate</span>
+                                        <span class="text-slate-900">{{ c.compliance }}%</span>
+                                    </div>
+                                    <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full transition-all duration-1000"
+                                            :class="c.compliance > 80 ? 'bg-[#5FA46A]' : 'bg-red-500'"
+                                            :style="{ width: c.compliance + '%' }"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ================= GOVERNMENT DASHBOARD ================= -->
+                    <div v-if="userRole === 'gov'">
+                        <div v-if="currentPage === 'gov-dashboard'" class="space-y-8">
+                            <div class="grid grid-cols-4 gap-6">
+                                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase">Total Dumps</p>
+                                    <p class="text-4xl font-black text-red-500 mt-2">{{ dashboardStats?.dumps?.total ||                                         0 }}</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">{{ dashboardStats?.dumps?.pending || 0 }}
+                                        pending</p>
+                                </div>
+                                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase">Total Violations</p>
+                                    <p class="text-4xl font-black text-[#5FA46A] mt-2">₹{{ (violationLogs.reduce((sum, v) => sum + (v.amount || 0), 0) / 1000).toFixed(0) }}k</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">{{ violationLogs.length }} violations</p>
+                                </div>
+                                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase">Active Contractors</p>
+                                    <p class="text-4xl font-black text-blue-500 mt-2">{{                                         dashboardStats?.contractors?.total || 0 }}</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">{{ dashboardStats?.permits?.active || 0                                         }} active permits</p>
+                                </div>
+                                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase">Facilities</p>
+                                    <p class="text-xl font-black text-slate-900 mt-2 flex items-center gap-2"><span
+                                            class="w-3 h-3 bg-green-500 rounded-full"></span> {{                                         dashboardStats?.facilities?.total || 0 }} Available</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">{{                                         dashboardStats?.facilities?.utilization_percent || 0 }}% utilized</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <div class="chart-card rounded-3xl p-6">
+                                    <h4 class="text-xs font-black uppercase tracking-widest text-slate-500 mb-4">Dump
+                                        Severity Mix</h4>
+                                    <canvas ref="govChartCanvas" height="150"></canvas>
+                                </div>
+                                <div class="chart-card rounded-3xl p-6">
+                                    <h4 class="text-xs font-black uppercase tracking-widest text-slate-500 mb-4">
+                                        Facility Utilization</h4>
+                                    <div class="text-5xl font-black text-blue-500">{{                                         dashboardStats?.facilities?.utilization_percent || 0 }}%</div>
+                                    <p class="mt-2 text-xs text-slate-500">Capacity used across city facilities</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-[40px] shadow-xl border border-slate-200 overflow-hidden">
+                                <div class="p-8 bg-slate-900 text-white flex justify-between items-center">
+                                    <h3 class="font-black text-white uppercase tracking-tight flex items-center gap-3">
+                                        <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                                        Live Violation Feed
+                                    </h3>
+                                    <button @click="exportViolationLog"
+                                        class="text-xs font-bold bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20">Export
+                                        Log</button>
+                                </div>
+                                <table class="w-full">
+                                    <thead class="bg-slate-50">
+                                        <tr
+                                            class="text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-200">
+                                            <th class="px-8 py-4">Source</th>
+                                            <th class="px-8 py-4">Evidence</th>
+                                            <th class="px-8 py-4">AI Analysis</th>
+                                            <th class="px-8 py-4">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="alert in liveAlerts" :key="alert.id" class="hover:bg-slate-50">
+                                            <td class="px-8 py-6">
+                                                <p class="text-sm font-bold text-slate-900">{{ alert.source }}</p>
+                                                <p class="text-[10px] text-slate-400">{{ alert.time }}</p>
+                                            </td>
+                                            <td class="px-8 py-6">
+                                                <div class="w-16 h-12 bg-slate-200 rounded-lg overflow-hidden relative">
+                                                    <img :src="alert.img" class="w-full h-full object-cover">
+                                                    <div
+                                                        class="absolute inset-0 bg-black/20 flex items-center justify-center">
+                                                        <i class="fa-solid fa-play text-white/80 text-xs"></i>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-8 py-6">
+                                                <span
+                                                    class="px-2 py-1 bg-red-100 text-red-600 text-[10px] font-bold rounded uppercase">{{                                                     alert.type }}</span>
+                                                <p class="text-xs text-slate-600 mt-1">{{ alert.desc }}</p>
+                                            </td>
+                                            <td class="px-8 py-6">
+                                                <button @click="verifyAlert(alert)"
+                                                    class="px-4 py-2 bg-[#5FA46A] text-white text-[10px] font-black uppercase rounded-lg hover:bg-[#4b8a56]">Verify
+                                                    & Fine</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- CITY MAP (LEAFLET) -->
+                        <div v-if="currentPage === 'gov-map'"
+                            class="h-full bg-white rounded-[40px] overflow-hidden relative shadow-2xl border-4 border-slate-200 min-h-[500px]">
+                            <div id="city-map" style="height: 500px; width: 100%; position: relative; z-index: 1;">
+                            </div>
+                            <div
+                                class="absolute top-6 left-6 bg-white/90 backdrop-blur px-4 py-2 rounded-xl shadow-lg z-[400]">
+                                <p class="text-xs font-black uppercase text-slate-900">Live City Grid</p>
+                            </div>
+                        </div>
+
+                        <div v-if="currentPage === 'truck-tracking'" class="space-y-6">
+                            <div class="bg-white rounded-3xl border border-slate-200 p-6">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-lg font-black">Capture & Analyze</h3>
+                                    <button @click="currentPage = 'truck-live'"
+                                        class="px-5 py-2.5 bg-[#0F172A] text-white rounded-xl text-xs font-black uppercase shadow-lg hover:bg-slate-800 transition-all flex items-center gap-2">
+                                        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                                        <i class="fa-solid fa-satellite-dish"></i> Live Track
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                                    <input v-model="truckForm.camera_id" placeholder="camera_id"
+                                        class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                                    <input v-model="truckForm.lat" placeholder="lat"
+                                        class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                                    <input v-model="truckForm.lng" placeholder="lng"
+                                        class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                                    <input type="file" @change="handleTruckFileUpload" accept="image/*"
+                                        class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                                    <button @click="submitTruckDetection"
+                                        class="bg-orange-500 text-white rounded-lg px-3 py-2 text-sm font-bold">Analyze</button>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-3">Unregistered sightings: {{ unregisteredCount }}
+                                </p>
+                            </div>
+
+                            <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden">
+                                <table class="w-full">
+                                    <thead class="bg-slate-50">
+                                        <tr class="text-left text-xs text-slate-500 uppercase">
+                                            <th class="px-4 py-3">Time</th>
+                                            <th class="px-4 py-3">Camera ID</th>
+                                            <th class="px-4 py-3">Vehicles</th>
+                                            <th class="px-4 py-3">Plates</th>
+                                            <th class="px-4 py-3">Suspicious</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="s in truckSightings" :key="s.sighting_id">
+                                            <td class="px-4 py-3 text-sm">{{ s.timestamp || s.created_at }}</td>
+                                            <td class="px-4 py-3 text-sm">{{ s.camera_id }}</td>
+                                            <td class="px-4 py-3 text-sm">{{ s.vehicle_count }}</td>
+                                            <td class="px-4 py-3 text-sm">{{ (s.license_plates || []).join(', ') ||                                                 'N/A' }}</td>
+                                            <td class="px-4 py-3">
+                                                <span
+                                                    :class="['px-2 py-1 rounded text-xs font-bold', s.suspicious ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700']">
+                                                    {{ s.suspicious ? 'Yes' : 'No' }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- NEW: Live Truck Tracking View (Triggered from Truck Tracking) -->
+                        <div v-if="currentPage === 'truck-live'" class="h-full flex flex-col gap-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <div>
+                                    <h3 class="text-xl font-black text-slate-900 uppercase">Live Truck Tracking</h3>
+                                    <p class="text-xs font-bold text-slate-500">Tracking ID: #{{ qrTrackingId || 'LIVE-001' }}</p>
+                                </div>
+                                <div class="flex gap-2">
+                                    <span
+                                        class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold uppercase flex items-center gap-1">
+                                        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Live
+                                    </span>
+                                    <button @click="currentPage = 'truck-tracking'"
+                                        class="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">
+                                        <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" style="min-height:480px">
+                                <!-- Map Section -->
+                                <div
+                                    class="lg:col-span-2 bg-white rounded-[40px] overflow-hidden relative shadow-2xl border-4 border-slate-200 min-h-[400px]">
+                                    <div id="truck-map" class="w-full h-full" style="min-height:460px"></div>
+                                    <div class="absolute top-6 left-6 bg-white/90 backdrop-blur px-4 py-2 rounded-xl shadow-lg z-[400]">
+                                        <p class="text-xs font-black uppercase text-slate-900">Live GPS Feed</p>
+                                    </div>
+                                </div>
+
+                                <!-- Status Section -->
+                                <div class="bg-[#0F172A] rounded-[40px] p-8 text-white shadow-2xl flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex items-center gap-3 mb-6">
+                                            <div class="w-12 h-12 bg-[#5FA46A] rounded-xl flex items-center justify-center">
+                                                <i class="fa-solid fa-truck-fast text-xl"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-black text-lg">Gotham Construction</h4>
+                                                <p class="text-xs text-slate-400">Truck #T-800</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="space-y-6">
+                                            <div>
+                                                <p class="text-[10px] font-black text-slate-500 uppercase mb-1">Current Status</p>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+                                                    <span class="text-xl font-bold">En Route to Facility</span>
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <p class="text-[10px] font-black text-slate-500 uppercase mb-1">Destination</p>
+                                                <p class="text-sm font-bold">Central Waste Mgmt. Plant (Zone A)</p>
+                                                <p class="text-xs text-slate-400 mt-1">ETA: 14 mins</p>
+                                            </div>
+
+                                            <div>
+                                                <p class="text-[10px] font-black text-slate-500 uppercase mb-1">Load Weight</p>
+                                                <div class="flex items-end gap-2">
+                                                    <span class="text-3xl font-black">4.2</span>
+                                                    <span class="text-sm text-slate-400 mb-1">Tons</span>
+                                                </div>
+                                                <div class="mt-2 h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-[#5FA46A]" style="width: 70%"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-8 pt-6 border-t border-white/10">
+                                        <p class="text-[10px] font-black text-slate-500 uppercase mb-2">Live Coordinates</p>
+                                        <div class="font-mono text-xs text-green-400 bg-black/30 p-3 rounded-lg">
+                                            LAT: {{ (currentLat || 0).toFixed(6) }}<br>
+                                            LNG: {{ (currentLng || 0).toFixed(6) }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VIOLATION LOGS -->
+                        <div v-if="currentPage === 'gov-violations'" class="space-y-6">
+                            <div class="flex justify-between items-center">
+                                <h3 class="text-xl font-black text-slate-900 uppercase">Historical Logs</h3>
+                                <div class="flex gap-2">
+                                    <input type="text" v-model="govSearchQuery" placeholder="Search ID..."
+                                        class="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                    <button @click="showToast('Filter applied')"
+                                        class="bg-[#0F172A] text-white px-4 py-2 rounded-xl text-xs font-bold">Filter</button>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-[40px] shadow-xl border border-slate-200 overflow-hidden">
+                                <table class="w-full">
+                                    <thead class="bg-slate-50">
+                                        <tr
+                                            class="text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-200">
+                                            <th class="px-8 py-4">Case ID</th>
+                                            <th class="px-8 py-4">Date</th>
+                                            <th class="px-8 py-4">Location</th>
+                                            <th class="px-8 py-4">Violation</th>
+                                            <th class="px-8 py-4">Status</th>
+                                            <th class="px-8 py-4 text-right">Fine</th>
+                                            <th class="px-8 py-4 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="log in filteredViolationLogs" :key="log.id" class="hover:bg-slate-50">
+                                            <td class="px-8 py-6 font-mono text-xs font-bold text-slate-500">#{{ log.id                                                 }}</td>
+                                            <td class="px-8 py-6 text-sm font-bold text-slate-900">{{ log.date }}</td>
+                                            <td class="px-8 py-6 text-sm text-slate-600">{{ log.location }}</td>
+                                            <td class="px-8 py-6">
+                                                <span
+                                                    class="px-2 py-1 bg-slate-100 text-slate-600 text-[10px] font-bold rounded uppercase">{{                                                     log.type }}</span>
+                                            </td>
+                                            <td class="px-8 py-6">
+                                                <span
+                                                    :class="['px-2 py-1 rounded text-[10px] font-bold uppercase', log.status === 'Paid' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700']">
+                                                    {{ log.status }}
+                                                </span>
+                                            </td>
+                                            <td class="px-8 py-6 text-right font-black text-slate-900">₹{{ (log.amount                                                 || 0).toLocaleString() }}
+                                            </td>
+                                            <td class="px-8 py-6 text-right">
+                                                <button @click="generateNotice(log)"
+                                                    class="px-3 py-1.5 bg-[#5FA46A] text-white text-[10px] font-black uppercase rounded-lg hover:bg-[#4b8a56] transition-colors">
+                                                    <i class="fa-solid fa-file-pdf mr-1"></i>Notice
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ================= COMPANY DASHBOARD ================= -->
+                    <div v-if="userRole === 'company'">
+                        <div v-if="currentPage === 'comp-dashboard'" class="space-y-8">
+                            <div class="grid grid-cols-2 gap-8">
+                                <div
+                                    class="bg-white p-8 rounded-[40px] shadow-xl border border-slate-200 relative overflow-hidden">
+                                    <div
+                                        class="absolute right-0 top-0 w-32 h-32 bg-red-50 rounded-bl-[100px] -mr-10 -mt-10">
+                                    </div>
+                                    <h3 class="text-sm font-black text-slate-400 uppercase relative z-10">Outstanding
+                                        Fines</h3>
+                                    <p class="text-5xl font-black text-red-600 mt-4 relative z-10">₹{{ (companyFines.filter(f => f.status === 'Unpaid').reduce((a, f) => a + (f.amount || 0), 0)).toLocaleString() }}</p>
+                                    <button @click="openPaymentDemo"
+                                        class="mt-6 px-6 py-3 bg-red-600 text-white rounded-xl text-xs font-black uppercase shadow-lg hover:bg-red-700 relative z-10">Pay
+                                        Now</button>
+                                </div>
+                                <div
+                                    class="bg-white p-8 rounded-[40px] shadow-xl border border-slate-200 relative overflow-hidden">
+                                    <div
+                                        class="absolute right-0 top-0 w-32 h-32 bg-green-50 rounded-bl-[100px] -mr-10 -mt-10">
+                                    </div>
+                                    <h3 class="text-sm font-black text-slate-400 uppercase relative z-10">Active Permits
+                                    </h3>
+                                    <p class="text-5xl font-black text-[#5FA46A] mt-4 relative z-10">{{                                         companyPermits.filter(p => p.status === 'Active').length }}</p>
+                                    <div class="mt-4 space-y-2 relative z-10">
+                                        <div v-for="p in companyPermits.slice(0, 3)" :key="p.id"
+                                            class="flex justify-between text-xs font-bold text-slate-600">
+                                            <span>Permit #{{ p.id }}</span>
+                                            <span
+                                                :class="p.status === 'Active' ? 'text-green-600' : 'text-slate-400'">{{                                                 p.status }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="chart-card rounded-3xl p-6">
+                                <h4 class="text-xs font-black uppercase tracking-widest text-slate-500 mb-4">Fine Status
+                                </h4>
+                                <canvas ref="companyChartCanvas" height="120"></canvas>
+                            </div>
+
+                            <h3 class="text-xl font-black text-slate-900 mt-8 mb-4">Available Docking Ports</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div v-for="port in dockingPorts" :key="port.id"
+                                    class="port-card bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div>
+                                            <h4 class="font-black text-slate-900">{{ port.name }}</h4>
+                                            <p class="text-[10px] text-slate-400 uppercase">Zone {{ port.zone }}</p>
+                                        </div>
+                                        <span
+                                            :class="['px-2 py-1 rounded text-[10px] font-bold uppercase', port.status === 'Free' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700']">
+                                            {{ port.status }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-xs text-slate-500 mb-6">
+                                        <i class="fa-solid fa-ruler-horizontal"></i> {{ port.capacity }} Ton Capacity
+                                    </div>
+                                    <button @click="port.status === 'Free' ? bookSlot(port) : null"
+                                        :disabled="port.status !== 'Free'"
+                                        :class="['w-full py-3 rounded-xl text-xs font-black uppercase transition-all', port.status === 'Free' ? 'bg-[#0F172A] text-white hover:bg-black' : 'bg-slate-100 text-slate-400 cursor-not-allowed']">
+                                        {{ port.status === 'Free' ? 'Book Slot' : 'Occupied' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PERMITS PAGE -->
+                        <div v-if="currentPage === 'comp-permits'" class="space-y-6">
+                            <div class="flex justify-between items-center">
+                                <h3 class="text-xl font-black text-slate-900 uppercase">Active Permits</h3>
+                                <button @click="showPermitModal = true"
+                                    class="px-6 py-3 bg-[#5FA46A] text-white rounded-xl text-xs font-black uppercase shadow-lg hover:bg-[#4b8a56]">
+                                    <i class="fa-solid fa-plus mr-2"></i> Apply New
+                                </button>
+                            </div>
+                            <div v-if="companyPermits.length === 0" class="bg-white p-12 rounded-[32px] border border-slate-200 text-center">
+                                <i class="fa-solid fa-file-circle-plus text-5xl text-slate-300 mb-4"></i>
+                                <p class="text-sm font-bold text-slate-400 uppercase">No permits found. Apply for a new one!</p>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div v-for="p in companyPermits" :key="p.id"
+                                    class="bg-white p-6 rounded-[32px] border border-slate-200 shadow-sm relative overflow-hidden group">
+                                    <div
+                                        class="absolute top-0 right-0 w-24 h-24 bg-slate-50 rounded-bl-full -mr-4 -mt-4 group-hover:bg-[#5FA46A] transition-colors">
+                                    </div>
+                                    <div class="relative z-10">
+                                        <div class="flex justify-between items-start mb-4">
+                                            <div>
+                                                <p class="text-[10px] font-black text-slate-400 uppercase">Permit ID</p>
+                                                <p class="text-xl font-black text-slate-900">#{{ p.id }}</p>
+                                            </div>
+                                            <div
+                                                :class="['w-8 h-8 rounded-full flex items-center justify-center', p.status === 'Active' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600']">
+                                                <i :class="p.status === 'Active' ? 'fa-solid fa-check' : 'fa-solid fa-xmark'"></i>
+                                            </div>
+                                        </div>
+                                        <h4 class="font-bold text-slate-700 mb-1">{{ p.type }}</h4>
+                                        <p class="text-[10px] text-slate-400 mb-1">Est. Debris: {{ p.estimated_debris_tonnes || '—' }} Tonnes</p>
+                                        <p class="text-xs text-slate-500 mb-6">Valid until {{ p.expiry }}</p>
+                                        <div class="flex gap-2">
+                                            <button @click="downloadPermit(p)"
+                                                class="flex-1 py-2 border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 flex items-center justify-center gap-1">
+                                                <i class="fa-solid fa-download"></i> Download
+                                            </button>
+                                            <button @click="extendPermit(p)"
+                                                :disabled="p.status !== 'Active'"
+                                                :class="['flex-1 py-2 border border-slate-200 rounded-lg text-xs font-bold flex items-center justify-center gap-1', p.status === 'Active' ? 'text-slate-600 hover:bg-slate-50' : 'text-slate-300 cursor-not-allowed']">
+                                                <i class="fa-solid fa-calendar-plus"></i> Extend
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PERMIT APPLICATION MODAL -->
+                        <div v-if="showPermitModal" class="fixed inset-0 z-[200] flex items-center justify-center" style="background:rgba(0,0,0,0.5);backdrop-filter:blur(4px)">
+                            <div class="bg-white rounded-[32px] shadow-2xl w-full max-w-lg p-8 relative max-h-[90vh] overflow-y-auto">
+                                <button @click="showPermitModal = false" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
+                                    <i class="fa-solid fa-xmark text-xl"></i>
+                                </button>
+                                <h3 class="text-lg font-black text-slate-900 uppercase mb-6">Apply for New Permit</h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Project Name *</label>
+                                        <input v-model="permitForm.project_name" type="text" placeholder="e.g. Lotus Residency Phase 2" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Address *</label>
+                                        <input v-model="permitForm.address" type="text" placeholder="e.g. 45, MG Road, Bengaluru" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Latitude</label>
+                                            <input v-model="permitForm.lat" type="number" step="0.0001" placeholder="12.9716" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Longitude</label>
+                                            <input v-model="permitForm.lng" type="number" step="0.0001" placeholder="77.5946" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Floor Area (sqm) *</label>
+                                            <input v-model="permitForm.floor_area_sqm" type="number" min="1" placeholder="500" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Floors *</label>
+                                            <input v-model="permitForm.floors" type="number" min="1" max="200" placeholder="3" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Project Type</label>
+                                            <select v-model="permitForm.project_type" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                                <option value="construction">Construction</option>
+                                                <option value="demolition">Demolition</option>
+                                                <option value="renovation">Renovation</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Material Type</label>
+                                            <select v-model="permitForm.material_type" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#5FA46A]">
+                                                <option value="mixed">Mixed</option>
+                                                <option value="concrete">Concrete</option>
+                                                <option value="wood">Wood</option>
+                                                <option value="metal">Metal</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <p v-if="permitFormError" class="text-xs text-red-500 font-bold">{{ permitFormError }}</p>
+                                    <button @click="submitPermitApplication" :disabled="isSubmittingPermit"
+                                        class="w-full py-3 bg-[#5FA46A] text-white rounded-xl font-black uppercase text-xs shadow-lg hover:bg-[#4b8a56] mt-4 flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-paper-plane"></i>
+                                        {{ isSubmittingPermit ? 'Submitting...' : 'Submit Application' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- FINES PAGE -->
+                        <div v-if="currentPage === 'comp-fines'" class="space-y-6">
+                            <div class="bg-white p-8 rounded-[40px] shadow-xl border border-slate-200">
+                                <div class="flex justify-between items-center mb-8">
+                                    <div>
+                                        <h3 class="text-xl font-black text-slate-900 uppercase">Payment History</h3>
+                                        <p class="text-sm text-slate-500">Total Paid: <span
+                                                class="text-[#5FA46A] font-bold">₹{{ companyFines.filter(f => f.status                                                 === 'Paid').reduce((a, f) => a + (f.amount || 0), 0).toLocaleString()                                                 }}</span></p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-[10px] font-black text-slate-400 uppercase">Outstanding Balance
+                                        </p>
+                                        <p class="text-3xl font-black text-red-600">₹{{ companyFines.filter(f =>                                             f.status === 'Unpaid').reduce((a, f) => a + (f.amount || 0),                                             0).toLocaleString() }}</p>
+                                    </div>
+                                </div>
+                                <table class="w-full">
+                                    <thead class="bg-slate-50">
+                                        <tr
+                                            class="text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-200">
+                                            <th class="px-6 py-4">Date</th>
+                                            <th class="px-6 py-4">Description</th>
+                                            <th class="px-6 py-4">Status</th>
+                                            <th class="px-6 py-4 text-right">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="fine in companyFines" :key="fine.id">
+                                            <td class="px-6 py-4 text-sm font-bold text-slate-900">{{ fine.date }}</td>
+                                            <td class="px-6 py-4 text-sm text-slate-600">{{ fine.desc }}</td>
+                                            <td class="px-6 py-4">
+                                                <span
+                                                    :class="['px-2 py-1 rounded text-[10px] font-bold uppercase', fine.status === 'Paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700']">
+                                                    {{ fine.status }}
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 text-right font-bold text-slate-900">₹{{ (fine.amount                                                 || 0).toLocaleString() }}
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+
+            <!-- LIVE CAMERA OVERLAY -->
+            <div v-if="showCamera"
+                class="fixed inset-0 z-[200] camera-modal flex flex-col items-center justify-center animate-in fade-in duration-200">
+                <div class="absolute top-0 left-0 w-full p-6 flex justify-between items-center z-20">
+                    <div class="flex items-center gap-2 text-white/80">
+                        <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                        <span class="text-xs font-black uppercase tracking-widest">Live Feed</span>
+                    </div>
+                    <button @click="stopCamera" class="text-white/80 hover:text-white transition-colors">
+                        <i class="fa-solid fa-xmark text-4xl"></i>
+                    </button>
+                </div>
+                <video ref="videoElement" autoplay playsinline class="camera-view"></video>
+                <div class="absolute bottom-0 w-full p-8 pb-12 flex justify-center items-center gap-8 z-20">
+                    <div class="capture-btn flex items-center justify-center cursor-pointer" @click="capturePhoto">
+                        <div class="w-16 h-16 bg-white rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOAST NOTIFICATION CONTAINER -->
+            <div class="toast-container">
+                <div v-for="(notif, index) in notifications" :key="index"
+                    :class="['toast', notif.isExiting ? 'toast-exit' : '']">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-white"><i
+                                class="fa-solid fa-bell"></i></div>
+                        <span class="font-black text-sm tracking-wide">GOVERNMENT ALERT</span>
+                    </div>
+                    <p class="font-bold text-sm">{{ notif.title }}</p>
+                    <p class="text-xs text-slate-400 mt-1">{{ notif.body }}</p>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // Global error handler
+        window.onerror = function (msg, src, line, col, err) {
+            console.error('Global error:', msg, src, line);
+            var el = document.getElementById('error-details');
+            if (el) el.textContent = msg + '\nLine: ' + line + '\nSource: ' + src + '\n\n' + (err ? err.stack : '');
+            var ls = document.getElementById('loading-screen');
+            if (ls) ls.style.display = 'none';
+            var es = document.getElementById('error-screen');
+            if (es) es.style.display = 'block';
+        };
+
+        // Check CDN dependencies
+        if (typeof Vue === 'undefined') {
+            document.getElementById('error-details').textContent = 'Vue.js failed to load from CDN.\nCheck your internet connection and try again.';
+            document.getElementById('loading-screen').style.display = 'none';
+            document.getElementById('error-screen').style.display = 'block';
+            throw new Error('Vue CDN not loaded');
+        }
+
+        // ─── GLOBAL API HELPER ──────────────────────────────────────────────────
+        const API_BASE = window.location.origin;
+        const TOKEN_STORAGE_KEY = "dg_auth_token";
+        function showToast(msg, type = 'info') {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.style.position = 'fixed';
+            t.style.bottom = '24px';
+            t.style.right = '24px';
+            t.style.zIndex = '9999';
+            t.style.borderLeft = type === 'error' ? '3px solid #ef4444' : '3px solid #f97316';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+        async function apiCall(endpoint, method = "GET", body = null, isFormData = false) {
+            try {
+                const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+                const headers = isFormData ? {} : { "Content-Type": "application/json" };
+                if (token) headers["Authorization"] = `Bearer ${token}`;
+                const opts = {
+                    method,
+                    headers
+                };
+                if (body) opts.body = isFormData ? body : JSON.stringify(body);
+                const res = await fetch(API_BASE + endpoint, opts);
+                const json = await res.json();
+                if (!res.ok || json.success === false) {
+                    showToast(json.error || `API error on ${endpoint}`, 'error');
+                }
+                return json;
+            } catch (err) {
+                console.error("API Error:", endpoint, err);
+                showToast(err.message || 'Network error', 'error');
+                return { success: false, data: null, error: err.message };
+            }
+        }
+
+        const { createApp, ref, reactive, computed, nextTick, watch, onMounted } = Vue;
+
+        try {
+            const app = createApp({
+                setup() {
+                    const isLoggedIn = ref(false);
+                    const isSignUpMode = ref(false);
+                    const savedRole = localStorage.getItem('dg_user_role');
+                    const selectedRole = ref(savedRole || 'public');
+                    const userRole = ref(savedRole || 'public');
+                    const currentPage = ref('material-id');
+                    const mapInstance = ref(null);
+                    const currentLat = ref(12.9716);
+                    const currentLng = ref(77.5946);
+                    const darkMode = ref(localStorage.getItem("dg_dark_mode") === "1");
+                    const showPermitModal = ref(false);
+                    const isSubmittingPermit = ref(false);
+                    const permitFormError = ref('');
+                    const permitForm = reactive({
+                        project_name: '',
+                        address: '',
+                        lat: '12.9716',
+                        lng: '77.5946',
+                        floor_area_sqm: '',
+                        floors: '',
+                        project_type: 'construction',
+                        material_type: 'mixed',
+                    });
+                    const loginIdentifier = ref("");
+                    const loginPassword = ref("");
+                    const authError = ref("");
+                    const isAuthenticating = ref(false);
+                    const govChartCanvas = ref(null);
+                    const companyChartCanvas = ref(null);
+                    const govChart = ref(null);
+                    const companyChart = ref(null);
+                    const truckForm = reactive({
+                        camera_id: "",
+                        lat: "12.9716",
+                        lng: "77.5946",
+                    });
+                    const truckImageFile = ref(null);
+                    const truckSightings = reactive([]);
+                    const unregisteredCount = ref(0);
+                    const truckMapInstance = ref(null);
+                    const truckMapMarker = ref(null);
+                    const truckGpsInterval = ref(null);
+                    const showAlertBanner = ref(false);
+                    const alertsMessage = ref("");
+                    const govSearchQuery = ref("");
+                    const qrTrackingId = ref("");
+                    const qrRecordData = ref(null);
+
+                    // --- DATA (all start empty, loaded from API) ---
+                    const isProcessing = ref(false);
+                    const aiResponse = ref(null);
+                    const uploadedImg = ref(null);
+                    const uploadedFile = ref(null);
+                    const fileInput = ref(null);
+                    const showCamera = ref(false);
+                    const videoElement = ref(null);
+                    const stream = ref(null);
+                    const notifications = reactive([]);
+                    const systemStatus = ref({ mode: "checking", using_supabase: false });
+
+                    // Dashboard stats from API
+                    const dashboardStats = ref(null);
+
+                    // --- MENUS ---
+                    const publicMenu = [
+                        { id: 'material-id', label: '1. Material ID', icon: 'fa-solid fa-microscope' },
+                        { id: 'estimation', label: '2. Mass & Penalty', icon: 'fa-solid fa-scale-balanced' },
+                        { id: 'recyclability', label: '3. Recyclability', icon: 'fa-solid fa-recycle' },
+                        { id: 'qr-tracking', label: '4. QR Tracking', icon: 'fa-solid fa-qrcode' },
+                        { id: 'violation-notices', label: '5. Notices', icon: 'fa-solid fa-file-invoice-dollar' },
+                        { id: 'ratings', label: '6. Ratings', icon: 'fa-solid fa-award' },
+                    ];
+                    const govMenu = [
+                        { id: 'gov-dashboard', label: '🏠 Dashboard', icon: 'fa-solid fa-chart-line' },
+                        { id: 'gov-map', label: '🗺️ Live Map', icon: 'fa-solid fa-map-location-dot' },
+                        { id: 'truck-tracking', label: '🚛 Truck Tracking', icon: 'fa-solid fa-truck' },
+                        { id: 'gov-violations', label: '⚠️ Violations', icon: 'fa-solid fa-gavel' },
+                    ];
+                    const companyMenu = [
+                        { id: 'comp-dashboard', label: 'My Dashboard', icon: 'fa-solid fa-briefcase' },
+                        { id: 'comp-permits', label: 'Permits', icon: 'fa-solid fa-id-card' },
+                        { id: 'comp-fines', label: 'Fines', icon: 'fa-solid fa-file-invoice-dollar' },
+                    ];
+
+                    // --- LIVE DATA (populated from API) ---
+                    const contractors = reactive([]);
+                    const liveAlerts = reactive([]);
+                    const facilities = reactive([]);
+                    const violationLogs = reactive([]);
+                    const companyPermits = reactive([]);
+                    const companyFines = reactive([]);
+                    const publicNotices = reactive([]);
+                    const mapPins = reactive([]);
+
+                    const dockingPorts = reactive([]);
+
+                    const recyclabilityData = reactive([
+                        { name: 'Concrete', percent: 0 },
+                        { name: 'Timber', percent: 0 },
+                        { name: 'Plastic', percent: 0 },
+                        { name: 'Metal', percent: 0 }
+                    ]);
+
+                    // ─── API LOADER METHODS ─────────────────────────────────────────
+                    const loadDashboard = async () => {
+                        const res = await apiCall("/api/dashboard/stats");
+                        if (res.success) {
+                            dashboardStats.value = res.data;
+                            console.log("✅ Dashboard stats loaded");
+                        }
+                    };
+
+                    const loadSystemStatus = async () => {
+                        const res = await apiCall("/api/system/status");
+                        if (res.success && res.data) {
+                            systemStatus.value = res.data;
+                        }
+                    };
+
+                    const renderGovChart = () => {
+                        if (!govChartCanvas.value || typeof Chart === "undefined" || !dashboardStats.value) return;
+                        if (govChart.value) govChart.value.destroy();
+                        const dumps = dashboardStats.value.dumps || {};
+                        govChart.value = new Chart(govChartCanvas.value.getContext("2d"), {
+                            type: "doughnut",
+                            data: {
+                                labels: ["Severe", "Moderate", "Minor"],
+                                datasets: [{
+                                    data: [dumps.severe || 0, dumps.moderate || 0, dumps.minor || 0],
+                                    backgroundColor: ["#ef4444", "#f59e0b", "#22c55e"],
+                                    borderWidth: 0
+                                }]
+                            },
+                            options: {
+                                plugins: { legend: { position: "bottom" } },
+                                cutout: "62%"
+                            }
+                        });
+                    };
+
+                    const renderCompanyChart = () => {
+                        if (!companyChartCanvas.value || typeof Chart === "undefined") return;
+                        if (companyChart.value) companyChart.value.destroy();
+                        const paid = companyFines.filter(f => f.status === "Paid").length;
+                        const unpaid = companyFines.filter(f => f.status !== "Paid").length;
+                        companyChart.value = new Chart(companyChartCanvas.value.getContext("2d"), {
+                            type: "bar",
+                            data: {
+                                labels: ["Paid", "Unpaid"],
+                                datasets: [{
+                                    data: [paid, unpaid],
+                                    backgroundColor: ["#22c55e", "#ef4444"],
+                                    borderRadius: 8
+                                }]
+                            },
+                            options: {
+                                plugins: { legend: { display: false } },
+                                scales: {
+                                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                                }
+                            }
+                        });
+                    };
+
+                    const loadContractors = async () => {
+                        const res = await apiCall("/api/contractors");
+                        if (res.success && Array.isArray(res.data)) {
+                            contractors.splice(0, contractors.length, ...res.data.map(c => ({
+                                name: c.name || c.company,
+                                company: c.company,
+                                permits: c.total_permits || 0,
+                                rating: c.rating || 5.0,
+                                compliance: Math.max(0, 100 - (c.violations_count || 0) * 15),
+                                contractor_id: c.contractor_id,
+                                qr_code_url: c.qr_code_url || ''
+                            })));
+                            console.log(`✅ Loaded ${contractors.length} contractors`);
+                        }
+                    };
+
+                    const loadFacilities = async () => {
+                        const url = `/api/facilities?lat=${currentLat.value}&lng=${currentLng.value}`;
+                        const res = await apiCall(url);
+                        if (res.success && Array.isArray(res.data)) {
+                            facilities.splice(0, facilities.length, ...res.data);
+
+                            // Also populate docking ports from facilities
+                            dockingPorts.splice(0, dockingPorts.length, ...res.data.map((f, i) => ({
+                                id: i + 1,
+                                name: f.name,
+                                zone: f.address?.split(',').pop()?.trim() || 'Bengaluru',
+                                status: (f.capacity_used_tonnes || 0) < (f.capacity_total_tonnes || 1) ? 'Free' : 'Occupied',
+                                capacity: f.capacity_total_tonnes || 0,
+                                distance_km: f.distance_km || '—',
+                                facility_id: f.facility_id
+                            })));
+                            console.log(`✅ Loaded ${facilities.length} facilities`);
+                        }
+                    };
+
+                    const loadViolations = async () => {
+                        const res = await apiCall("/api/violations");
+                        if (res.success && Array.isArray(res.data)) {
+                            violationLogs.splice(0, violationLogs.length, ...res.data.map(v => ({
+                                id: v.violation_id?.slice(0, 8) || 'N/A',
+                                date: v.issued_at?.split('T')[0] || 'N/A',
+                                location: v.location || 'Bengaluru',
+                                type: (v.violation_type || 'unknown').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+                                status: (v.status || 'issued').charAt(0).toUpperCase() + (v.status || 'issued').slice(1),
+                                amount: v.penalty_amount || 0,
+                                violation_id: v.violation_id,
+                                notice_pdf_url: v.notice_pdf_url || '',
+                                contractor_id: v.contractor_id
+                            })));
+
+                            // Public notices = issued violations
+                            const issued = res.data.filter(v => v.status === 'issued' || v.status === 'disputed');
+                            publicNotices.splice(0, publicNotices.length, ...issued.map(v => ({
+                                id: v.violation_id,
+                                title: (v.violation_type || 'Violation').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+                                desc: `Penalty of ₹${(v.penalty_amount || 0).toLocaleString()} issued to contractor ${v.contractor_id?.slice(0, 8) || 'N/A'}`,
+                                date: v.issued_at?.split('T')[0] || 'N/A',
+                                type: v.status === 'disputed' ? 'Alert' : 'Info'
+                            })));
+
+                            // Company fines = same violations for company view
+                            companyFines.splice(0, companyFines.length, ...res.data.map(v => ({
+                                id: v.violation_id?.slice(0, 6),
+                                date: v.issued_at?.split('T')[0] || 'N/A',
+                                desc: (v.violation_type || 'unknown').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+                                status: v.status === 'paid' ? 'Paid' : 'Unpaid',
+                                amount: v.penalty_amount || 0
+                            })));
+
+                            console.log(`✅ Loaded ${violationLogs.length} violations`);
+                        }
+                    };
+
+                    const loadPermits = async () => {
+                        const res = await apiCall("/api/permits");
+                        if (res.success && Array.isArray(res.data)) {
+                            companyPermits.splice(0, companyPermits.length, ...res.data.map(p => {
+                                // Use real expiry_date if available, else compute from issued_date
+                                let expiryDisplay = 'N/A';
+                                if (p.expiry_date) {
+                                    expiryDisplay = new Date(p.expiry_date).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+                                } else if (p.issued_date) {
+                                    expiryDisplay = new Date(new Date(p.issued_date).getTime() + 365 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+                                }
+                                // Use real status if available, else compute
+                                let statusDisplay = 'Active';
+                                if (p.status) {
+                                    statusDisplay = p.status.charAt(0).toUpperCase() + p.status.slice(1);
+                                    if (statusDisplay === 'Completed' || p.disposal_confirmed) statusDisplay = 'Completed';
+                                } else if (p.disposal_confirmed) {
+                                    statusDisplay = 'Completed';
+                                }
+                                return {
+                                    id: p.permit_id?.slice(0, 8) || 'N/A',
+                                    type: p.project_name || p.project_type || 'Construction Permit',
+                                    expiry: expiryDisplay,
+                                    status: statusDisplay,
+                                    estimated_debris_tonnes: p.estimated_debris_tonnes,
+                                    permit_id: p.permit_id
+                                };
+                            }));
+                            console.log(`Loaded ${companyPermits.length} permits`);
+                        }
+                    };
+
+                    const loadLiveAlerts = async () => {
+                        const res = await apiCall("/api/dumps/history?limit=50");
+                        if (res.success && res.data) {
+                            const dumps = res.data.dumps || res.data || [];
+                            // Filter severe/recent dumps for live alerts
+                            const recent = dumps.filter(d => d.severity === 'severe' || d.severity === 'moderate');
+                            liveAlerts.splice(0, liveAlerts.length, ...recent.slice(0, 10).map((d, i) => ({
+                                id: i + 1,
+                                source: (d.source || 'Unknown').charAt(0).toUpperCase() + (d.source || 'unknown').slice(1),
+                                time: d.detected_at ? new Date(d.detected_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A',
+                                type: (d.severity || 'moderate').charAt(0).toUpperCase() + (d.severity || 'moderate').slice(1) + ' Dump',
+                                desc: `${(d.severity || 'moderate').toUpperCase()} — ${(d.coverage_percent || 0).toFixed(1)}% coverage at (${d.lat?.toFixed(4)}, ${d.lng?.toFixed(4)})`,
+                                img: d.image_url || 'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=400',
+                                severity: d.severity,
+                                dump_id: d.dump_id
+                            })));
+                            console.log(`✅ Loaded ${liveAlerts.length} live alerts`);
+                        }
+                    };
+
+                    const loadHeatmapData = async () => {
+                        const res = await apiCall("/api/heatmap");
+                        if (res.success && res.data && res.data.features) {
+                            mapPins.splice(0, mapPins.length, ...res.data.features.map((f, i) => ({
+                                id: i + 1,
+                                lat: f.geometry.coordinates[1],
+                                lng: f.geometry.coordinates[0],
+                                severity: f.properties.severity,
+                                status: f.properties.status,
+                                source: f.properties.source,
+                                detected_at: f.properties.detected_at,
+                                confidence: f.properties.confidence
+                            })));
+                            console.log(`✅ Loaded ${mapPins.length} map pins`);
+                        }
+                    };
+
+                    const loadTruckSightings = async () => {
+                        const res = await apiCall("/api/trucks/sightings?limit=20");
+                        if (res.success && res.data) {
+                            const rows = res.data.sightings || [];
+                            truckSightings.splice(0, truckSightings.length, ...rows);
+                        }
+                    };
+
+                    const loadUnregisteredCount = async () => {
+                        const res = await apiCall("/api/trucks/unregistered");
+                        if (res.success && Array.isArray(res.data)) {
+                            unregisteredCount.value = res.data.length;
+                        }
+                    };
+
+                    const checkAlerts = async () => {
+                        const res = await apiCall("/api/alerts?resolved=false");
+                        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+                            showAlertBanner.value = true;
+                            alertsMessage.value = `${res.data.length} unresolved suspicious truck alerts`;
+                        }
+                    };
+
+                    const handleTruckFileUpload = (e) => {
+                        truckImageFile.value = e.target.files?.[0] || null;
+                    };
+
+                    const submitTruckDetection = async () => {
+                        if (!truckImageFile.value) {
+                            showToast("Upload a truck image first", "error");
+                            return;
+                        }
+                        const formData = new FormData();
+                        formData.append("image", truckImageFile.value);
+                        formData.append("camera_id", truckForm.camera_id || "cam-01");
+                        formData.append("lat", truckForm.lat);
+                        formData.append("lng", truckForm.lng);
+                        formData.append("timestamp", new Date().toISOString());
+                        const res = await apiCall("/api/truck/detect", "POST", formData, true);
+                        if (res.success) {
+                            showToast("Truck detection saved");
+                            await loadTruckSightings();
+                            await loadUnregisteredCount();
+                            await checkAlerts();
+                        }
+                    };
+
+                    // Load all data on login
+                    const loadAllData = async () => {
+                        await Promise.all([
+                            loadSystemStatus(),
+                            loadDashboard(),
+                            loadContractors(),
+                            loadFacilities(),
+                            loadViolations(),
+                            loadPermits(),
+                            loadLiveAlerts(),
+                            loadHeatmapData(),
+                            loadTruckSightings(),
+                            loadUnregisteredCount(),
+                            checkAlerts(),
+                        ]);
+                        await nextTick();
+                        renderGovChart();
+                        renderCompanyChart();
+                    };
+
+                    // ─── GEOLOCATION ────────────────────────────────────────────────
+                    const getUserLocation = () => {
+                        return new Promise((resolve) => {
+                            if (!navigator.geolocation) return resolve({ lat: 12.9716, lng: 77.5946 });
+                            navigator.geolocation.getCurrentPosition(
+                                pos => {
+                                    currentLat.value = pos.coords.latitude;
+                                    currentLng.value = pos.coords.longitude;
+                                    resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                                },
+                                () => resolve({ lat: 12.9716, lng: 77.5946 }),
+                                { timeout: 5000 }
+                            );
+                        });
+                    };
+
+                    // --- ACTIONS ---
+                    const login = async () => {
+                        authError.value = "";
+                        if (!loginIdentifier.value.trim() || !loginPassword.value) {
+                            authError.value = "Enter both email and password";
+                            return;
+                        }
+                        isAuthenticating.value = true;
+                        const endpoint = isSignUpMode.value ? "/api/auth/signup" : "/api/auth/login";
+                        const res = await apiCall(endpoint, "POST", {
+                            email: loginIdentifier.value.trim(),
+                            password: loginPassword.value,
+                        });
+                        isAuthenticating.value = false;
+
+                        if (isSignUpMode.value) {
+                            // Signup flow
+                            if (!res.success) {
+                                authError.value = res.error || "Signup failed";
+                                return;
+                            }
+                            const token = res?.data?.access_token;
+                            if (token) {
+                                // Auto-login (email confirmation disabled)
+                                localStorage.setItem(TOKEN_STORAGE_KEY, token);
+                                showToast('Account created and logged in!');
+                            } else {
+                                // Needs email confirmation
+                                showToast('Account created! Check your email to confirm, then log in.');
+                                isSignUpMode.value = false;
+                                return;
+                            }
+                        } else {
+                            // Login flow
+                            const token = res?.data?.access_token;
+                            if (!res.success || !token) {
+                                authError.value = res.error || "Authentication failed";
+                                return;
+                            }
+                            localStorage.setItem(TOKEN_STORAGE_KEY, token);
+                        }
+
+                        // Use role from server response if available (demo accounts), else keep selected
+                        const serverRole = res?.data?.user?.role;
+                        if (serverRole) {
+                            userRole.value = serverRole;
+                            selectedRole.value = serverRole;
+                        } else {
+                            userRole.value = selectedRole.value;
+                        }
+                        localStorage.setItem('dg_user_role', userRole.value);
+                        isLoggedIn.value = true;
+
+                        if (userRole.value === 'gov') currentPage.value = 'gov-dashboard';
+                        else if (userRole.value === 'company') currentPage.value = 'comp-dashboard';
+                        else currentPage.value = 'material-id';
+
+                        if (userRole.value === 'gov' && "Notification" in window) {
+                            Notification.requestPermission();
+                        }
+
+                        // Load all data from API
+                        await getUserLocation();
+                        await loadAllData();
+                    };
+
+                    const logout = () => {
+                        localStorage.removeItem(TOKEN_STORAGE_KEY);
+                        localStorage.removeItem('dg_user_role');
+                        isLoggedIn.value = false;
+                        userRole.value = 'public';
+                        selectedRole.value = 'public';
+                        isSignUpMode.value = false;
+                        loginPassword.value = "";
+                        authError.value = "";
+                        // Clear map
+                        if (mapInstance.value) {
+                            mapInstance.value.remove();
+                            mapInstance.value = null;
+                        }
+                    };
+
+                    const toggleDarkMode = () => {
+                        darkMode.value = !darkMode.value;
+                        localStorage.setItem("dg_dark_mode", darkMode.value ? "1" : "0");
+                    };
+
+                    const getCurrentMenuLabel = computed(() => {
+                        let menu = [];
+                        if (userRole.value === 'public') menu = publicMenu;
+                        if (userRole.value === 'gov') menu = govMenu;
+                        if (userRole.value === 'company') menu = companyMenu;
+                        return menu.find(m => m.id === currentPage.value)?.label || 'Dashboard';
+                    });
+
+                    const pushNotification = (title, body) => {
+                        const notif = { title, body, time: new Date().toLocaleTimeString(), isExiting: false };
+                        notifications.unshift(notif);
+
+                        setTimeout(() => {
+                            const index = notifications.indexOf(notif);
+                            if (index > -1) {
+                                notif.isExiting = true;
+                                setTimeout(() => {
+                                    const newIndex = notifications.indexOf(notif);
+                                    if (newIndex > -1) notifications.splice(newIndex, 1);
+                                }, 300);
+                            }
+                        }, 5000);
+
+                        if (userRole.value === 'gov' && "Notification" in window && Notification.permission === "granted") {
+                            new Notification("DUMP GUARD ALERT", { body: body });
+                        }
+                    };
+
+                    const verifyAlert = async (alert) => {
+                        // Create a real violation via API
+                        if (alert.dump_id) {
+                            const formData = new FormData();
+                            formData.append('contractor_id', alert.contractor_id || 'contractor-003');
+                            formData.append('dump_id', alert.dump_id || '');
+                            formData.append('violation_type', 'illegal_dumping');
+                            formData.append('severity', alert.severity || 'moderate');
+                            const res = await apiCall("/api/violation/notice", "POST", formData, true);
+                            if (res.success) {
+                                pushNotification("Violation Notice Issued", `Notice generated: ₹${res.data.penalty_amount?.toLocaleString()}`);
+                            }
+                        }
+                        alert.status = 'Verified';
+                        pushNotification("Fine Issued", `Fine generated for ${alert.source} regarding ${alert.type}.`);
+                    };
+
+                    // --- CAMERA LOGIC ---
+                    const startCamera = async () => {
+                        showCamera.value = true;
+                        try {
+                            stream.value = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                            await nextTick();
+                            if (videoElement.value) videoElement.value.srcObject = stream.value;
+                        } catch (err) { alert("Camera access denied."); stopCamera(); }
+                    };
+
+                    const stopCamera = () => {
+                        if (stream.value) { stream.value.getTracks().forEach(track => track.stop()); stream.value = null; }
+                        showCamera.value = false;
+                    };
+
+                    const capturePhoto = () => {
+                        if (!videoElement.value || !stream.value) return;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = videoElement.value.videoWidth;
+                        canvas.height = videoElement.value.videoHeight;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(videoElement.value, 0, 0, canvas.width, canvas.height);
+
+                        // Convert canvas to blob for API upload
+                        canvas.toBlob(async (blob) => {
+                            const dataUrl = canvas.toDataURL('image/png');
+                            uploadedImg.value = dataUrl;
+                            uploadedFile.value = new File([blob], 'capture.png', { type: 'image/png' });
+                            stopCamera();
+                            await analyzeImage();
+                        }, 'image/png');
+                    };
+
+                    const triggerUpload = () => fileInput.value.click();
+
+                    const handleFileUpload = async (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        uploadedFile.value = file;
+                        const reader = new FileReader();
+                        reader.onload = async (f) => {
+                            uploadedImg.value = f.target.result;
+                            await analyzeImage();
+                        };
+                        reader.readAsDataURL(file);
+                    };
+
+                    // ─── REAL AI DETECTION (calls POST /api/detect-dump) ────────────
+                    const analyzeImage = async () => {
+                        if (!uploadedFile.value) return;
+                        isProcessing.value = true;
+                        aiResponse.value = null;
+
+                        try {
+                            const formData = new FormData();
+                            formData.append("image", uploadedFile.value);
+                            formData.append("lat", currentLat.value || 12.9716);
+                            formData.append("lng", currentLng.value || 77.5946);
+                            formData.append("source", "citizen");
+
+                            const res = await apiCall("/api/detect-dump", "POST", formData, true);
+
+                            if (res.success && res.data) {
+                                const data = res.data;
+                                // Map API response to the format the UI expects
+                                aiResponse.value = {
+                                    summary: `${data.severity?.toUpperCase()} dump detected. Confidence: ${(data.confidence * 100).toFixed(1)}%. Coverage: ${data.coverage_percent}%`,
+                                    severity: data.severity,
+                                    confidence: data.confidence,
+                                    coverage_percent: data.coverage_percent,
+                                    details: {
+                                        weight: Math.round(data.coverage_percent * 0.5),
+                                        penalty: data.severity === 'severe' ? 50000 : data.severity === 'moderate' ? 15000 : 5000,
+                                        recyclable: Math.round(data.coverage_percent * 0.6)
+                                    },
+                                    composition: [
+                                        { material: "Concrete", percent: Math.round(data.coverage_percent * 0.55) },
+                                        { material: "Timber", percent: Math.round(data.coverage_percent * 0.25) },
+                                        { material: "Plastic", percent: Math.round(data.coverage_percent * 0.20) }
+                                    ],
+                                    detections: (data.bounding_boxes || []).map(b => ({
+                                        label: b.label || 'Debris',
+                                        confidence: b.confidence,
+                                        box: [
+                                            b.y1, b.x1,
+                                            b.y2, b.x2
+                                        ]
+                                    })),
+                                    image_url: data.image_url,
+                                    dump_id: data.dump_id
+                                };
+
+                                // Update recyclability data
+                                if (aiResponse.value.composition) {
+                                    recyclabilityData.splice(0, recyclabilityData.length, ...aiResponse.value.composition.map(c => ({
+                                        name: c.material,
+                                        percent: c.percent
+                                    })));
+                                }
+
+                                pushNotification(
+                                    `${data.severity?.toUpperCase()} Dump Detected`,
+                                    `Confidence: ${(data.confidence * 100).toFixed(1)}% | Coverage: ${data.coverage_percent}%`
+                                );
+
+                                console.log("✅ AI detection complete:", data.dump_id);
+                            } else {
+                                pushNotification("Detection Failed", res.error || "Unknown error");
+                            }
+                        } catch (err) {
+                            console.error("Detection error:", err);
+                            pushNotification("Detection Error", err.message);
+                        } finally {
+                            isProcessing.value = false;
+                        }
+                    };
+
+                    // ─── CITIZEN REPORT ─────────────────────────────────────────────
+                    const submitCitizenReport = async () => {
+                        if (!uploadedFile.value) return alert("Please upload an image first");
+                        const formData = new FormData();
+                        formData.append("image", uploadedFile.value);
+                        formData.append("lat", currentLat.value || 12.9716);
+                        formData.append("lng", currentLng.value || 77.5946);
+                        formData.append("description", "Citizen report via DumpGuard portal");
+                        const res = await apiCall("/api/citizen/report", "POST", formData, true);
+                        if (res.success) {
+                            pushNotification("Report Submitted", `Report ID: ${res.data.report_id?.slice(0, 8)}`);
+                        }
+                    };
+
+                    // ─── VIOLATION NOTICE GENERATION ────────────────────────────────
+                    const generateNotice = async (violationLog) => {
+                        const formData = new FormData();
+                        formData.append('contractor_id', violationLog.contractor_id || 'contractor-001');
+                        formData.append('violation_type', (violationLog.type || 'illegal_dumping').toLowerCase().replace(/ /g, '_'));
+                        formData.append('severity', 'moderate');
+                        const res = await apiCall("/api/violation/notice", "POST", formData, true);
+                        if (res.success && res.data.notice_pdf_url) {
+                            window.open(res.data.notice_pdf_url, "_blank");
+                            pushNotification("Notice Generated", `PDF generated for violation ${res.data.violation_id?.slice(0, 8)}`);
+                        } else {
+                            pushNotification("Notice Created", `Violation ${res.data?.violation_id?.slice(0, 8)} recorded`);
+                        }
+                    };
+
+                    // ─── ACKNOWLEDGE NOTICE ──────────────────────────────────────────
+                    const acknowledgeNotice = async (notice) => {
+                        if (!notice.id) return;
+                        const res = await apiCall(`/api/dumps/${notice.id}/acknowledge`, "PATCH");
+                        if (res.success) {
+                            const idx = publicNotices.findIndex(n => n.id === notice.id);
+                            if (idx > -1) publicNotices.splice(idx, 1);
+                            pushNotification("Acknowledged", `Notice ${notice.id.slice(0, 8)} marked as resolved.`);
+                        } else {
+                            showToast(res.error || 'Failed to acknowledge', 'error');
+                        }
+                    };
+
+                    // ─── BOOK SLOT ───────────────────────────────────────────────────
+                    const bookSlot = async (port) => {
+                        const res = await apiCall("/api/facility/book-slot", "POST", {
+                            facility_id: port.facility_id || `facility-${port.id}`,
+                            facility_name: port.name,
+                            contractor_id: ""
+                        });
+                        if (res.success) {
+                            port.status = 'Occupied';
+                            pushNotification("Slot Booked", `Docking port at ${port.name} confirmed. Booking #${res.data.booking_id?.slice(0, 8)}`);
+                        } else {
+                            showToast(res.error || 'Booking failed', 'error');
+                        }
+                    };
+
+                    // ─── EXPORT VIOLATION LOG (CSV) ──────────────────────────────────
+                    const exportViolationLog = () => {
+                        if (!liveAlerts.length) { showToast('No alerts to export'); return; }
+                        const header = 'Source,Time,Type,Description\n';
+                        const rows = liveAlerts.map(a => `"${a.source}","${a.time}","${a.type}","${a.desc}"`).join('\n');
+                        const blob = new Blob([header + rows], { type: 'text/csv' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url; a.download = 'dumpguard_violations.csv'; a.click();
+                        URL.revokeObjectURL(url);
+                        showToast('CSV exported successfully');
+                    };
+
+                    // ─── QR TAG HELPERS ──────────────────────────────────────────────
+                    const downloadQrTag = () => {
+                        const el = document.getElementById('qrcode');
+                        const canvas = el?.querySelector('canvas');
+                        if (canvas) {
+                            const a = document.createElement('a');
+                            a.href = canvas.toDataURL('image/png');
+                            a.download = `DumpGuard-QR-${qrTrackingId.value}.png`;
+                            a.click();
+                            showToast('QR Tag downloaded');
+                        } else {
+                            showToast('QR code not generated yet', 'error');
+                        }
+                    };
+
+                    const shareQrLink = () => {
+                        const link = `${window.location.origin}/api/qr/${qrTrackingId.value}`;
+                        navigator.clipboard.writeText(link).then(() => {
+                            showToast('Link copied to clipboard!');
+                        }).catch(() => {
+                            showToast(link);
+                        });
+                    };
+
+                    const openPaymentDemo = () => {
+                        window.open('/payment-demo', '_blank');
+                    };
+
+                    // ─── PERMIT ACTIONS ──────────────────────────────────────────────
+                    const downloadPermit = async (permit) => {
+                        if (!permit.permit_id) {
+                            showToast('Permit ID not available', 'error');
+                            return;
+                        }
+                        showToast('Generating permit PDF...');
+                        try {
+                            const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+                            const headers = {};
+                            if (token) headers['Authorization'] = `Bearer ${token}`;
+                            const res = await fetch(`${API_BASE}/api/permit/${permit.permit_id}/download`, { headers });
+                            if (!res.ok) {
+                                const err = await res.json().catch(() => ({ error: 'Download failed' }));
+                                showToast(err.error || 'Download failed', 'error');
+                                return;
+                            }
+                            const blob = await res.blob();
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `permit_${permit.id}.pdf`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                            showToast('Permit PDF downloaded!');
+                        } catch (err) {
+                            showToast(err.message || 'Download failed', 'error');
+                        }
+                    };
+
+                    const extendPermit = async (permit) => {
+                        if (!permit.permit_id) {
+                            showToast('Permit ID not available', 'error');
+                            return;
+                        }
+                        if (!confirm(`Extend permit #${permit.id} by 90 days?`)) return;
+                        const res = await apiCall('/api/permit/extend', 'POST', {
+                            permit_id: permit.permit_id,
+                            extension_days: 90
+                        });
+                        if (res.success) {
+                            pushNotification('Permit Extended', `Permit #${permit.id} extended by 90 days. New expiry: ${res.data.expiry_date?.split('T')[0] || 'Updated'}`);
+                            await loadPermits();
+                        } else {
+                            showToast(res.error || 'Extend failed', 'error');
+                        }
+                    };
+
+                    const submitPermitApplication = async () => {
+                        permitFormError.value = '';
+                        if (!permitForm.project_name.trim() || !permitForm.address.trim() || !permitForm.floor_area_sqm || !permitForm.floors) {
+                            permitFormError.value = 'Please fill all required fields (*).';
+                            return;
+                        }
+                        isSubmittingPermit.value = true;
+                        const formData = new FormData();
+                        // Use the first contractor from the list as default, or a placeholder
+                        formData.append('contractor_id', contractors.length > 0 ? contractors[0].contractor_id : 'demo-contractor');
+                        formData.append('project_name', permitForm.project_name.trim());
+                        formData.append('address', permitForm.address.trim());
+                        formData.append('lat', permitForm.lat || '12.9716');
+                        formData.append('lng', permitForm.lng || '77.5946');
+                        formData.append('floor_area_sqm', permitForm.floor_area_sqm);
+                        formData.append('floors', permitForm.floors);
+                        formData.append('project_type', permitForm.project_type);
+                        formData.append('material_type', permitForm.material_type);
+
+                        const res = await apiCall('/api/permit/create', 'POST', formData, true);
+                        isSubmittingPermit.value = false;
+                        if (res.success) {
+                            showPermitModal.value = false;
+                            // Reset form
+                            permitForm.project_name = '';
+                            permitForm.address = '';
+                            permitForm.floor_area_sqm = '';
+                            permitForm.floors = '';
+                            permitForm.project_type = 'construction';
+                            permitForm.material_type = 'mixed';
+                            pushNotification('Permit Applied!', `New permit #${res.data.permit_id?.slice(0, 8)} created for ${res.data.project_name}. Est. debris: ${res.data.estimated_debris_tonnes}T`);
+                            await loadPermits();
+                        } else {
+                            permitFormError.value = res.error || 'Application failed';
+                        }
+                    };
+
+                    // ─── FILTERED VIOLATION LOGS (Gov search) ────────────────────────
+                    const filteredViolationLogs = computed(() => {
+                        if (!govSearchQuery.value.trim()) return violationLogs;
+                        const q = govSearchQuery.value.trim().toLowerCase();
+                        return violationLogs.filter(log =>
+                            (log.id || '').toLowerCase().includes(q) ||
+                            (log.type || '').toLowerCase().includes(q) ||
+                            (log.status || '').toLowerCase().includes(q) ||
+                            (log.violation_id || '').toLowerCase().includes(q)
+                        );
+                    });
+
+                    // ─── MAP INITIALIZATION (Bengaluru) ─────────────────────────────
+                    const initMap = async () => {
+                        if (document.readyState === "loading") {
+                            await new Promise((resolve) => {
+                                document.addEventListener("DOMContentLoaded", resolve, { once: true });
+                            });
+                        }
+                        if (mapInstance.value) {
+                            mapInstance.value.invalidateSize();
+                            return;
+                        }
+
+                        await nextTick();
+                        const mapContainer = document.getElementById('city-map');
+                        if (!mapContainer) return;
+
+                        // Initialize Leaflet Map centered on Bengaluru
+                        mapInstance.value = L.map('city-map').setView([12.9716, 77.5946], 12);
+
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            attribution: '&copy; OpenStreetMap contributors',
+                            maxZoom: 18
+                        }).addTo(mapInstance.value);
+
+                        const dumpLayer = L.layerGroup().addTo(mapInstance.value);
+                        const truckLayer = L.layerGroup().addTo(mapInstance.value);
+
+                        // Load dump pins from API
+                        const res = await apiCall("/api/heatmap");
+                        if (res.success && res.data && res.data.features) {
+                            const colors = { severe: '#ef4444', moderate: '#f97316', minor: '#eab308' };
+                            const emojis = { severe: '🔴', moderate: '🟠', minor: '🟡' };
+
+                            res.data.features.forEach(f => {
+                                const [lng, lat] = f.geometry.coordinates;
+                                const { severity, status, detected_at, source, confidence } = f.properties;
+
+                                L.circleMarker([lat, lng], {
+                                    radius: severity === 'severe' ? 14 : severity === 'moderate' ? 10 : 7,
+                                    fillColor: colors[severity] || '#gray',
+                                    color: '#fff',
+                                    weight: 2,
+                                    fillOpacity: 0.85
+                                })
+                                    .bindPopup(`
+                                <div style="font-family:Inter,sans-serif;min-width:180px">
+                                    <div style="font-size:14px;font-weight:800;margin-bottom:4px">
+                                        ${emojis[severity] || ''} ${(severity || 'unknown').toUpperCase()} Dump
+                                    </div>
+                                    <div style="font-size:11px;color:#64748b;margin-bottom:8px">
+                                        <b>Status:</b> ${status || 'pending'}<br>
+                                        <b>Source:</b> ${source || 'unknown'}<br>
+                                        <b>Confidence:</b> ${((confidence || 0) * 100).toFixed(1)}%<br>
+                                        <b>Detected:</b> ${detected_at ? new Date(detected_at).toLocaleString() : 'N/A'}
+                                    </div>
+                                </div>
+                            `)
+                                    .addTo(dumpLayer);
+                            });
+                        }
+
+                        const truckRes = await apiCall("/api/trucks/heatmap");
+                        if (truckRes.success && truckRes.data && truckRes.data.features) {
+                            truckRes.data.features.forEach(f => {
+                                const [lng, lat] = f.geometry.coordinates;
+                                const count = Number(f.properties.vehicle_count || 0);
+                                L.circleMarker([lat, lng], {
+                                    radius: Math.max(6, count * 4),
+                                    fillColor: "#3b82f6",
+                                    color: "#ffffff",
+                                    weight: 2,
+                                    fillOpacity: 0.85,
+                                }).bindPopup(`🚛 ${count} vehicles`).addTo(truckLayer);
+                            });
+                        }
+
+                        L.control.layers(null, {
+                            "Dump Sites": dumpLayer,
+                            "Truck Sightings": truckLayer
+                        }).addTo(mapInstance.value);
+
+                        // Load facilities as blue markers
+                        const facRes = await apiCall("/api/facilities");
+                        if (facRes.success && Array.isArray(facRes.data)) {
+                            facRes.data.forEach(f => {
+                                if (f.lat && f.lng) {
+                                    const usedPct = f.capacity_total_tonnes > 0
+                                        ? Math.round((f.capacity_used_tonnes / f.capacity_total_tonnes) * 100)
+                                        : 0;
+                                    L.circleMarker([f.lat, f.lng], {
+                                        radius: 12,
+                                        fillColor: '#3b82f6',
+                                        color: '#fff',
+                                        weight: 2,
+                                        fillOpacity: 0.9
+                                    })
+                                        .bindPopup(`
+                                    <div style="font-family:Inter,sans-serif;min-width:200px">
+                                        <div style="font-size:13px;font-weight:800;color:#1e40af;margin-bottom:6px">
+                                            🏭 ${f.name}
+                                        </div>
+                                        <div style="font-size:11px;color:#64748b;margin-bottom:6px">
+                                            ${f.address || ''}<br>
+                                            <b>Hours:</b> ${f.operating_hours || 'N/A'}
+                                        </div>
+                                        <div style="margin-bottom:4px">
+                                            <div style="font-size:10px;font-weight:700;color:#334155">Capacity: ${usedPct}%</div>
+                                            <div style="background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden">
+                                                <div style="background:${usedPct > 80 ? '#ef4444' : '#3b82f6'};height:100%;width:${usedPct}%"></div>
+                                            </div>
+                                            <div style="font-size:9px;color:#94a3b8;margin-top:2px">${f.capacity_used_tonnes || 0}T / ${f.capacity_total_tonnes || 0}T</div>
+                                        </div>
+                                    </div>
+                                `)
+                                        .addTo(mapInstance.value);
+                                }
+                            });
+                        }
+
+                        // Add Legend
+                        const legend = L.control({ position: 'bottomright' });
+                        legend.onAdd = () => {
+                            const div = L.DomUtil.create('div', 'legend');
+                            div.style.cssText = 'background:white;padding:12px 16px;border-radius:12px;font-size:12px;font-family:Inter,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,0.15);line-height:1.8';
+                            div.innerHTML = `
+                            <div style="font-weight:800;margin-bottom:4px;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#334155">Legend</div>
+                            <span style="color:#ef4444;font-size:16px">●</span> Severe<br>
+                            <span style="color:#f97316;font-size:16px">●</span> Moderate<br>
+                            <span style="color:#eab308;font-size:16px">●</span> Minor<br>
+                            <span style="color:#3b82f6;font-size:16px">●</span> Facility
+                        `;
+                            return div;
+                        };
+                        legend.addTo(mapInstance.value);
+
+                        setTimeout(() => {
+                            if (mapInstance.value) mapInstance.value.invalidateSize();
+                        }, 200);
+                    };
+
+                    // Watch for page changes
+                    watch(currentPage, (newVal, oldVal) => {
+                        if (newVal === 'gov-map') {
+                            nextTick(() => {
+                                initMap();
+                                setTimeout(() => {
+                                    if (mapInstance.value) mapInstance.value.invalidateSize();
+                                }, 300);
+                            });
+                        }
+                        if (newVal === 'qr-tracking') {
+                            nextTick(async () => {
+                                // Use last AI detection dump_id or generate a tracking ID
+                                const trackId = aiResponse.value?.dump_id || 'DG-' + Math.floor(Math.random() * 100000);
+                                qrTrackingId.value = trackId;
+                                const el = document.getElementById('qrcode');
+                                if (el) {
+                                    el.innerHTML = `<img src="/static/qr_code.png" class="w-32 h-32 rounded-lg" alt="Static QR Tracking Code">`;
+                                }
+                                // Fetch linked record data
+                                if (aiResponse.value?.dump_id) {
+                                    const qrRes = await apiCall(`/api/qr/${trackId}`);
+                                    if (qrRes.success) qrRecordData.value = qrRes.data;
+                                    else qrRecordData.value = null;
+                                } else {
+                                    qrRecordData.value = null;
+                                }
+                            });
+                        }
+                        // Reload relevant data on tab switch
+                        if (newVal === 'gov-dashboard') loadDashboard();
+                        if (newVal === 'gov-violations') loadViolations();
+                        if (newVal === 'truck-tracking') { loadTruckSightings(); loadUnregisteredCount(); checkAlerts(); }
+                        if (newVal === 'truck-live') {
+                            // Clean up any previous GPS simulation interval
+                            if (truckGpsInterval.value) { clearInterval(truckGpsInterval.value); truckGpsInterval.value = null; }
+                            nextTick(() => {
+                                const el = document.getElementById('truck-map');
+                                if (!el) return;
+                                // Destroy previous map instance if any
+                                if (truckMapInstance.value) { truckMapInstance.value.remove(); truckMapInstance.value = null; }
+                                const map = L.map('truck-map').setView([12.9716, 77.5946], 14);
+                                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                    attribution: '© OpenStreetMap contributors',
+                                    maxZoom: 19
+                                }).addTo(map);
+                                // Truck icon
+                                const truckIcon = L.divIcon({
+                                    html: '<div style="background:#0F172A;color:#5FA46A;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 12px rgba(0,0,0,0.3);border:2px solid #5FA46A"><i class="fa-solid fa-truck-fast"></i></div>',
+                                    className: '', iconSize: [36, 36], iconAnchor: [18, 18]
+                                });
+                                // Destination icon
+                                const destIcon = L.divIcon({
+                                    html: '<div style="background:#5FA46A;color:white;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 4px 12px rgba(95,164,106,0.4)"><i class="fa-solid fa-flag-checkered"></i></div>',
+                                    className: '', iconSize: [32, 32], iconAnchor: [16, 16]
+                                });
+                                // Simulated route through Bengaluru
+                                const route = [
+                                    [12.9716, 77.5946], [12.9725, 77.5960], [12.9738, 77.5978],
+                                    [12.9752, 77.5995], [12.9768, 77.6012], [12.9780, 77.6028],
+                                    [12.9795, 77.6040], [12.9810, 77.6055], [12.9822, 77.6068],
+                                    [12.9835, 77.6080], [12.9850, 77.6095], [12.9862, 77.6110],
+                                    [12.9875, 77.6125], [12.9888, 77.6140], [12.9900, 77.6155]
+                                ];
+                                // Draw route line
+                                L.polyline(route, { color: '#5FA46A', weight: 4, opacity: 0.7, dashArray: '10,8' }).addTo(map);
+                                // Add destination marker
+                                L.marker(route[route.length - 1], { icon: destIcon }).addTo(map)
+                                    .bindPopup('<b>Central Waste Mgmt. Plant</b><br>Zone A');
+                                // Add truck marker
+                                const marker = L.marker(route[0], { icon: truckIcon }).addTo(map);
+                                truckMapInstance.value = map;
+                                truckMapMarker.value = marker;
+                                // Animate truck along route
+                                let routeIdx = 0;
+                                truckGpsInterval.value = setInterval(() => {
+                                    routeIdx = (routeIdx + 1) % route.length;
+                                    const [lat, lng] = route[routeIdx];
+                                    marker.setLatLng([lat, lng]);
+                                    map.panTo([lat, lng], { animate: true, duration: 1 });
+                                    currentLat.value = lat;
+                                    currentLng.value = lng;
+                                }, 2000);
+                            });
+                        }
+                        // Clean up truck GPS simulation when leaving truck-live
+                        if (oldVal === 'truck-live' && truckGpsInterval.value) {
+                            clearInterval(truckGpsInterval.value);
+                            truckGpsInterval.value = null;
+                        }
+                        if (newVal === 'comp-permits') loadPermits();
+                        if (newVal === 'comp-fines') loadViolations();
+                        if (newVal === 'comp-dashboard') { loadDashboard(); loadFacilities(); }
+                        if (newVal === 'ratings') loadContractors();
+                        if (newVal === 'violation-notices') loadViolations();
+                        if (newVal === 'gov-dashboard') nextTick(() => renderGovChart());
+                        if (newVal === 'comp-dashboard') nextTick(() => renderCompanyChart());
+                    });
+
+                    // Hide loading screen when Vue mounts
+                    onMounted(async () => {
+                        const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+                        if (token) {
+                            const me = await apiCall("/api/auth/me");
+                            if (me.success) {
+                                isLoggedIn.value = true;
+                                // Keep existing role selection for navigation.
+                                if (userRole.value === 'gov') currentPage.value = 'gov-dashboard';
+                                else if (userRole.value === 'company') currentPage.value = 'comp-dashboard';
+                                else currentPage.value = 'material-id';
+                                await getUserLocation();
+                                await loadAllData();
+                            } else {
+                                localStorage.removeItem(TOKEN_STORAGE_KEY);
+                            }
+                        }
+                        const ls = document.getElementById('loading-screen');
+                        if (ls) ls.style.display = 'none';
+                        checkAlerts();
+                        console.log('✅ DumpGuard Vue app mounted successfully');
+                    });
+
+                    return {
+                        isLoggedIn, isSignUpMode, selectedRole, userRole, login, logout,
+                        loginIdentifier, loginPassword, authError, isAuthenticating,
+                        currentPage, publicMenu, govMenu, companyMenu, getCurrentMenuLabel,
+                        contractors, liveAlerts, dockingPorts, verifyAlert, facilities,
+                        isProcessing, aiResponse, uploadedImg, fileInput, showCamera, videoElement,
+                        startCamera, stopCamera, capturePhoto, triggerUpload, handleFileUpload,
+                        notifications, dashboardStats, generateNotice, submitCitizenReport,
+                        recyclabilityData, publicNotices, mapPins, violationLogs, companyPermits, companyFines,
+                        systemStatus, darkMode, toggleDarkMode, govChartCanvas, companyChartCanvas,
+                        truckForm, truckSightings, unregisteredCount, handleTruckFileUpload, submitTruckDetection,
+                        truckMapInstance, truckMapMarker, truckGpsInterval,
+                        showAlertBanner, alertsMessage,
+                        govSearchQuery, filteredViolationLogs, acknowledgeNotice, bookSlot,
+                        qrTrackingId, qrRecordData, downloadQrTag, shareQrLink, exportViolationLog,
+                        openPaymentDemo,
+                        showPermitModal, isSubmittingPermit, permitFormError, permitForm,
+                        downloadPermit, extendPermit, submitPermitApplication
+                    };
+                }
+            });
+            app.config.errorHandler = (err, vm, info) => {
+                console.error('Vue Error:', err, info);
+                const el = document.getElementById('error-details');
+                if (el) el.textContent = 'Vue Error: ' + err.message + '\nInfo: ' + info + '\n\n' + err.stack;
+                const ls = document.getElementById('loading-screen');
+                if (ls) ls.style.display = 'none';
+                const es = document.getElementById('error-screen');
+                if (es) es.style.display = 'block';
+            };
+            app.mount('#app');
+        } catch (e) {
+            console.error('Fatal app error:', e);
+            var el = document.getElementById('error-details');
+            if (el) el.textContent = 'Fatal Error: ' + e.message + '\n\n' + e.stack;
+            var ls = document.getElementById('loading-screen');
+            if (ls) ls.style.display = 'none';
+            var es = document.getElementById('error-screen');
+            if (es) es.style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>
